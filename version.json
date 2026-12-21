@@ -1,0 +1,62 @@
+{
+ "app": "1.1.0",
+ "firmware": 2,
+ "files": {
+  "firmware": {
+   "firmware/boot.py": {
+    "as": "boot.py",
+    "sha256": "59400d9189f2be30c54998bef74943cf3ca91ddfbd4eeb8d37bd263afa23a5b5"
+   },
+   "firmware/code.py": {
+    "as": "code.py",
+    "sha256": "f060b2e3e5390204e1515cb8dd00288c6c065dd3bb5b09acf36632fa53d9e682"
+   },
+   "app/bundle/lib/adafruit_hid/__init__.mpy": {
+    "as": "lib/adafruit_hid/__init__.mpy",
+    "sha256": "f175ec731fa56bdb306c31b8b38b386230c304b2dd73ff8d65233b9340800000"
+   },
+   "app/bundle/lib/adafruit_hid/consumer_control.mpy": {
+    "as": "lib/adafruit_hid/consumer_control.mpy",
+    "sha256": "261d6e629f0594256f5f314154949901619736f705ba620569c79e69c8ae0d9a"
+   },
+   "app/bundle/lib/adafruit_hid/consumer_control_code.mpy": {
+    "as": "lib/adafruit_hid/consumer_control_code.mpy",
+    "sha256": "073cc71d0ad2c2c06ac202a6744c5d24734a857ffd5ce6d056ed4766ccf72007"
+   },
+   "app/bundle/lib/adafruit_hid/keyboard.mpy": {
+    "as": "lib/adafruit_hid/keyboard.mpy",
+    "sha256": "93a1cc07fc840faa03ee4b97314931cd3ee3036ef08e2cd32d557d1d88c4288f"
+   },
+   "app/bundle/lib/adafruit_hid/keyboard_layout_base.mpy": {
+    "as": "lib/adafruit_hid/keyboard_layout_base.mpy",
+    "sha256": "417b6f9aeef4437732b9e7f183fe90267726afb2da743f20620e146906eda6ca"
+   },
+   "app/bundle/lib/adafruit_hid/keyboard_layout_us.mpy": {
+    "as": "lib/adafruit_hid/keyboard_layout_us.mpy",
+    "sha256": "633b594700da02002936e4186ec4627530a51946430b3ccc7e3f01db85013e3b"
+   },
+   "app/bundle/lib/adafruit_hid/keycode.mpy": {
+    "as": "lib/adafruit_hid/keycode.mpy",
+    "sha256": "3624acda9cc8f2273f92dd4d6bc834b9d6ced82faa461a122f51c9eb1af431ca"
+   },
+   "app/bundle/lib/adafruit_hid/mouse.mpy": {
+    "as": "lib/adafruit_hid/mouse.mpy",
+    "sha256": "ec4ea776032642c8084c82d8cbadcece8e6e94ef900abc739910b25360fcb009"
+   }
+  },
+  "app": {
+   "app/trackball_buddy_app.py": {
+    "as": "trackball_buddy_app.py",
+    "sha256": "a7f3c280a8cae35050fc3d8c138baf201e09c6ae1260e93a4510ed122600ccb7"
+   },
+   "app/device.png": {
+    "as": "device.png",
+    "sha256": "9482b781ac97e1ef997c79ff2d486944abc5d7cc848bdde0bedc53f6bd9b38b5"
+   },
+   "app/icon.png": {
+    "as": "icon.png",
+    "sha256": "736289d9dfde8a0f5b1060d0ea60e1b6078c21810417ac7ff554e0fa61374e58"
+   }
+  }
+ }
+}

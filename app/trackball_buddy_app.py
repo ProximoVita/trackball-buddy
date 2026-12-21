@@ -486,6 +486,14 @@ class Win(Gtk.ApplicationWindow):
             b.connect("clicked", cb)
             dgrid.attach(b, i % 2, i // 2, 1, 1)
         dev.append(dgrid)
+        self.app_btn = Gtk.Button(label="Update app")
+        self.app_btn.add_css_class("brand")
+        self.app_btn.connect("clicked", self.on_update_app)
+        self.app_btn.set_visible(False)
+        dev.append(self.app_btn)
+        self.online = None          # latest GitHub release info, False when GitHub could not be reached
+        GLib.timeout_add_seconds(2, lambda: (self.check_online(), False)[1])
+        GLib.timeout_add_seconds(6 * 3600, lambda: (self.check_online(), True)[1])
         sidecol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         sidecol.append(side)
         sidecol.append(dev)
@@ -761,7 +769,20 @@ class Win(Gtk.ApplicationWindow):
             cpv = cp_version(self.drive) if self.drive else None
             txt = "<span color='#5fd068'>●</span>  Connected · firmware v%d%s%s" % (
                 self.fw, "\n" + GLib.markup_escape_text(cpv) if cpv else "",
-                "\n<span color='#ffb169'>Update available (v%d)</span>" % FW_CURRENT if self.fw < FW_CURRENT else "")
+                "\n<span color='#ffb169'>Update available (v%d)</span>" % bundle_fw() if self.fw < bundle_fw() else "")
+        on = getattr(self, "online", None)
+        if on is None:
+            txt += "\n<span alpha='60%'>GitHub: checking…</span>"
+        elif on is False:
+            txt += "\n<span alpha='60%%'>GitHub: not reachable · stored firmware v%d</span>" % bundle_fw()
+        else:
+            news = []
+            if on["firmware"] > bundle_fw():
+                news.append("firmware v%d" % on["firmware"])
+            if vtuple(on["app"]) > vtuple(APP_VERSION):
+                news.append("app %s" % on["app"])
+            txt += ("\n<span color='#ffb169'>GitHub: %s available</span>" % " and ".join(news) if news else
+                    "\n<span alpha='60%%'>GitHub: up to date · app %s</span>" % APP_VERSION)
         if getattr(self, "_dev_txt", None) != txt:
             self._dev_txt = txt
             self.dev_lbl.set_markup(txt)
@@ -770,8 +791,8 @@ class Win(Gtk.ApplicationWindow):
         if self.fw is None:
             self.update_status("%s needs the Trackball Buddy plugged in." % what)
             return False
-        if self.fw < FW_CURRENT:
-            self.update_status("%s needs firmware v%d: press Update firmware first." % (what, FW_CURRENT))
+        if self.fw < bundle_fw():
+            self.update_status("%s needs firmware v%d: press Update firmware first." % (what, bundle_fw()))
             return False
         return True
 
@@ -786,14 +807,80 @@ class Win(Gtk.ApplicationWindow):
     def on_setup(self, *_):
         SetupBoard(self).present()
 
+    def check_online(self):
+        def done(r):
+            self.online = False if isinstance(r, Exception) else r
+            newer = bool(self.online) and vtuple(self.online["app"]) > vtuple(APP_VERSION)
+            self.app_btn.set_visible(newer)
+            if newer:
+                self.app_btn.set_label("Update app to %s" % self.online["app"])
+            self._dev_txt = None
+        run_bg(check_github, done)
+
     def on_update(self, *_):
         self.drive = find_drive()
         if not self.drive:
             self.update_status("Update firmware: the Trackball Buddy drive was not found.")
             return
+        self.update_status("Checking GitHub for the latest firmware…")
+        run_bg(check_github, self.after_check)
+
+    def after_check(self, r):
+        self.online = False if isinstance(r, Exception) else r
+        self._dev_txt = None
+        if self.online and self.online["firmware"] > bundle_fw():
+            self.confirm("Update firmware",
+                         "GitHub has firmware v%d (release %s).\n\nDownload it, check it, and install it on the "
+                         "connected Trackball Buddy? Your profiles and wiring stay on the board. It restarts by "
+                         "itself." % (self.online["firmware"], self.online["tag"]), "Download and install",
+                         self.do_online_update)
+            return
+        where = ("GitHub has nothing newer, so the stored copy is used." if self.online else
+                 "GitHub could not be reached, so the stored copy is used.")
         self.confirm("Update firmware",
                      "Install firmware v%d on the connected Trackball Buddy?\n\nYour profiles and wiring stay on "
-                     "the board. It restarts by itself." % FW_CURRENT, "Update", self.do_update)
+                     "the board. It restarts by itself.\n\n%s" % (bundle_fw(), where), "Update", self.do_update)
+
+    def do_online_update(self):
+        man, drive = self.online, self.drive
+        self.update_status("Downloading firmware v%d from GitHub…" % man["firmware"])
+        self.fw = None
+
+        def work():
+            src = download_group(man, "firmware")
+            if fw_version_of(os.path.join(src, "code.py")) != man["firmware"]:
+                raise ValueError("the downloaded firmware is not v%d" % man["firmware"])
+            adopt_firmware(src)
+            return install_software(drive)
+        run_bg(work, self.after_update)
+
+    def on_update_app(self, *_):
+        man = self.online
+        if not man:
+            return
+        self.confirm("Update app",
+                     "Download Trackball Buddy app %s from GitHub (release %s) and restart the app?\n\nYour "
+                     "profiles are on the board and are not touched. The current app is kept in a backups "
+                     "folder." % (man["app"], man["tag"]), "Download and restart", self.do_update_app)
+
+    def do_update_app(self):
+        man = self.online
+        self.update_status("Downloading the app from GitHub…")
+
+        def work():
+            src = download_group(man, "app")
+            compile(open(os.path.join(src, "trackball_buddy_app.py")).read(), "app", "exec")   # must be valid
+            adopt_app(src)
+            adopt_firmware(download_group(man, "firmware"))
+            return True
+
+        def done(r):
+            if isinstance(r, Exception):
+                self.update_status("App update failed: %s" % r)
+                return
+            self.port.close()
+            os.execv(sys.executable, [sys.executable, "-I", os.path.join(HERE, "trackball_buddy_app.py")])
+        run_bg(work, done)
 
     def do_update(self):
         drive = self.drive
@@ -856,7 +943,89 @@ class Win(Gtk.ApplicationWindow):
 # ---------------------------------------------------------------- board setup, firmware, wiring
 BUNDLE = os.path.join(HERE, "bundle")                  # offline copies: CircuitPython, boot.py, code.py, lib
 BACKUPS = os.path.expanduser("~/.local/share/trackball-buddy/backups")
-FW_CURRENT = 2
+APP_VERSION = "1.1.0"
+REPO = "ProximoVita/trackball-buddy"                    # updates come only from this GitHub project
+DOWNLOADS = os.path.expanduser("~/.local/share/trackball-buddy/downloads")
+
+
+def fw_version_of(path):
+    """The firmware version written in a code.py ("FW = 2"), or 0."""
+    try:
+        with open(path) as f:
+            for ln in f:
+                if ln.startswith("FW = "):
+                    return int(ln.split("=")[1].split("#")[0])
+    except (OSError, ValueError):
+        pass
+    return 0
+
+
+def bundle_fw():
+    return fw_version_of(os.path.join(BUNDLE, "code.py"))
+
+
+def vtuple(v):
+    import re
+    return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3])
+
+
+def http_get(url, timeout=12):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "trackball-buddy-app/" + APP_VERSION,
+                                               "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def check_github():
+    """Latest release on GitHub: its tag and its version.json (versions + sha256 of every file)."""
+    rel = json.loads(http_get("https://api.github.com/repos/%s/releases/latest" % REPO))
+    tag = rel["tag_name"]
+    man = json.loads(http_get("https://raw.githubusercontent.com/%s/%s/version.json" % (REPO, tag)))
+    man["tag"] = tag
+    return man
+
+
+def download_group(man, group):
+    """Download one group of files ("firmware" or "app") from the release and check each one's sha256.
+    Returns the folder they were saved in, laid out like the app's bundle (boot.py, code.py, lib/...)."""
+    import hashlib, shutil
+    dest = os.path.join(DOWNLOADS, man["tag"], group)
+    tmp = dest + ".part"
+    shutil.rmtree(tmp, ignore_errors=True)
+    for path, info in man["files"][group].items():
+        data = http_get("https://raw.githubusercontent.com/%s/%s/%s" % (REPO, man["tag"], path), timeout=30)
+        if hashlib.sha256(data).hexdigest() != info["sha256"]:
+            raise ValueError("download of %s is damaged (checksum does not match)" % path)
+        out = os.path.join(tmp, info["as"])
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "wb") as f:
+            f.write(data)
+    shutil.rmtree(dest, ignore_errors=True)
+    os.replace(tmp, dest)
+    return dest
+
+
+def adopt_firmware(src):
+    """Make downloaded firmware the app's own offline copy (the CircuitPython .uf2 stays as it is)."""
+    import shutil
+    for name in ("boot.py", "code.py"):
+        if os.path.exists(os.path.join(src, name)):
+            write_file(os.path.join(src, name), os.path.join(BUNDLE, name))
+    if os.path.isdir(os.path.join(src, "lib", "adafruit_hid")):
+        shutil.copytree(os.path.join(src, "lib", "adafruit_hid"), os.path.join(BUNDLE, "lib", "adafruit_hid"),
+                        dirs_exist_ok=True)
+
+
+def adopt_app(src):
+    """Replace this app's own files with the downloaded ones; the old ones are kept in backups/."""
+    import shutil
+    bk = os.path.join(HERE, "backups", "app-%s-%s" % (APP_VERSION, time.strftime("%Y%m%d-%H%M%S")))
+    os.makedirs(bk, exist_ok=True)
+    for name in os.listdir(src):
+        if os.path.exists(os.path.join(HERE, name)):
+            shutil.copy2(os.path.join(HERE, name), os.path.join(bk, name))
+        write_file(os.path.join(src, name), os.path.join(HERE, name))
 ANALOG_PINS = ("A0", "A1", "A2", "A3")
 WIRING_DEFAULT = {"key1": "D4", "key2": "D3", "key3": "D2", "key4": "D9", "key5": "D10",
                   "x": "A0", "y": "A1", "flip_x": False, "flip_y": False}
@@ -1135,7 +1304,7 @@ class WiringCheck(Panel):
                 if self.phase == "release_right":
                     self.phase = "up"
                     self.picture.select("up")
-                    self.say("Push the stick fully UP (away from you) and hold it.", "This finds the up–down pin.")
+                    self.say("Push the stick fully UP (towards the top of the Trackball Buddy) and hold it.", "This finds the up–down pin.")
                 else:
                     self.phase = "keys"
                     self.picture.done.update(("left", "down"))
@@ -1411,7 +1580,7 @@ class SetupBoard(Panel):
             return True
         self.win.port.close()
         self.win.port.send("PING")
-        if self.win.fw == FW_CURRENT:
+        if self.win.fw == bundle_fw():
             self.timer = None
             self.win.load_from_device()
             self.go(5)

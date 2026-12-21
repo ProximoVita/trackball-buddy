@@ -60,6 +60,16 @@ Linux, Python 3 with GTK 4 (PyGObject) and pycairo. Install with `app/install.sh
 |---|---|---|
 | ![](pictures/app/set-up-new-board.png) | ![](pictures/app/wiring-check.png) | ![](pictures/app/key-test.png) |
 
+## Updates
+
+The app checks this project's latest **GitHub release** (at start and every 6 hours) and shows in its Device
+panel whether newer firmware or a newer app is available. *Update firmware* then downloads the firmware,
+checks every file against the release's `version.json` (SHA-256), and installs it; *Update app* replaces the
+app the same way (the old one is kept in `backups/`) and restarts it. Without internet the app uses its stored copy.
+
+To publish a new version: change `APP_VERSION` in the app and/or `FW` in `firmware/code.py`, copy the new
+`code.py` to `app/bundle/`, run `tools/make_manifest.py`, commit, then make a release with a new tag.
+
 ## Firmware by hand
 
 1. Hold **B** on the XIAO while plugging it in; copy `app/bundle/circuitpython-xiao-rp2040-11.0.0.uf2` to the
