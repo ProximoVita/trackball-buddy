@@ -5,6 +5,8 @@
 A 3D-printed macro dock that sits beside a thumb trackball: **5 mechanical keys and an analog thumbstick**,
 driven by a **Seeed XIAO RP2040** running CircuitPython, with a desktop app to set what every key does.
 
+**Print it:** [Trackball Buddy on MakerWorld](https://makerworld.com/en/models/3880045-trackball-buddy-macro-dock-5-keys-thumbstick), with all the print files, photos of the printed build and a Bambu Lab P2S print profile.
+
 ![Trackball Buddy settings app](pictures/app/main-window.png)
 
 ## What is in here
