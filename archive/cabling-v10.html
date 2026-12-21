@@ -1,0 +1,350 @@
+<title>Macro Dock Cabling</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: two 3D render plates side by side, each with a caption strip; notes below */
+:root{
+  --bg:#EEF1F3; --sheet:#FAFBFC; --ink:#1D2730; --muted:#5D6B77; --line:#C5CDD4; --pod:#2F6F8F; --rj:#3D7FA6; --au:#C47A16;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12171C;--sheet:#182027;--ink:#E3E9EE;--muted:#93A1AD;--line:#33404B;--pod:#6FB3D6;--rj:#6FB3D6;--au:#E39A33;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171C;--sheet:#182027;--ink:#E3E9EE;--muted:#93A1AD;--line:#33404B;--pod:#6FB3D6;--rj:#6FB3D6;--au:#E39A33;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+.wrap{max-width:1200px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+h1{font-size:1.8rem;margin:0;text-wrap:balance}
+.sub{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.plates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:860px){.plates{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:var(--sheet);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:grid;min-width:0}
+.view{position:relative;aspect-ratio:4/3;max-width:100%;background:#d9d4cc;cursor:grab}
+.view canvas{display:block;width:100%;height:100%}
+.view:active{cursor:grabbing}
+figcaption{padding:12px 16px;display:grid;gap:6px}
+figcaption h2{margin:0;font-size:1.05rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:.7rem;border-radius:3px;padding:0 6px;border:1px solid}
+.rj{color:var(--rj);border-color:var(--rj)} .au{color:var(--au);border-color:var(--au)}
+figcaption p{margin:0;color:var(--muted);font-size:.9rem}
+.hint{font-family:var(--mono);font-size:.75rem;color:var(--muted)}
+.cmp{background:var(--sheet);border:1px solid var(--line);border-radius:6px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.one .view{aspect-ratio:16/9}
+.err{position:absolute;inset:0;display:grid;place-items:center;color:#333;font-family:var(--mono);font-size:.8rem;padding:16px;text-align:center}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Macro dock cabling</h1>
+  <div class="sub">right hand · ProtoArc EM01 · drag to orbit, scroll to zoom</div>
+</header>
+
+<figure class="one">
+    <div class="view" id="v3"></div>
+    <figcaption>
+      <h2>3 · One-piece dock <span class="chip rj">sculpted</span><span class="chip au">USB-C only</span></h2>
+      <p>One continuous body runs around the trackball's left side. It rises to a 45° face for keys 1 and 2 under the thumb, dips to a ridge that hides the rocker switch under its lever, and rises again to a smaller 45° face for key 3 and the stick just beyond the fingertips. Styled as one flowing piece: the ends sweep down to a point, the top face is a lighter charcoal than the sides, an orange piping line runs along the outer crest, and three grooves sweep along the outer wall. The rocker paddle and the stick's ring pick up the same orange. It hugs the trackball closely: about 130 × 185 mm overall, so it fits the P2S bed in one piece. All wiring is inside; the only cable is USB-C from the front end to the PC. Scaled around a ProtoArc EM01 NL from its published size (125 × 63 × 39 mm, 34 mm ball), shown at its maximum 20° tilt on the hinge base, which raises the thumb and index-finger side.</p>
+    </figcaption>
+  </figure>
+<div class="plates">
+  <figure>
+    <div class="view" id="v1"></div>
+    <figcaption>
+      <h2>1 · Two cables to the analog pod (not chosen) <span class="chip au">3.5 mm A→B</span><span class="chip au">3.5 mm C→B</span></h2>
+      <p>The controller and USB-C now live in pod B. Pods A and C each have their own audio cable to it and can be moved or unplugged independently.</p>
+    </figcaption>
+  </figure>
+  <figure>
+    <div class="view" id="v2"></div>
+    <figcaption>
+      <h2>2 · Through the rocker pod <span class="chip rj">chosen</span><span class="chip au">TRS A→C</span><span class="chip au">TRRS C→B</span></h2>
+      <p>Pod A plugs into the rocker pod. The rocker pod has two jacks and passes keys 1, 2 and 4 to pod B on one 4-pole (TRRS) audio cable. Both cables are short.</p>
+    </figcaption>
+  </figure>
+</div>
+<p class="hint">Pods A and B have 45° key faces, tilted toward the thumb (A) and toward the fingers (B). The controller and USB-C are in pod B, so the RJ12 cable is gone: only signal and ground run between pods, on ordinary audio cables. Both views start from your seat, looking over your right hand. The hand is left out so the pods and cables are visible.</p>
+
+<div class="cmp">
+<table>
+  <thead><tr><th></th><th>1 · Two cables to B</th><th>2 · Through the rocker pod (chosen)</th></tr></thead>
+  <tbody>
+    <tr><td>USB-C</td><td>pod B, short run to the PC</td><td>pod B, short run to the PC</td></tr>
+    <tr><td>Cables between pods</td><td>A→B: 3-pole TRS (key 1, key 2, ground) · C→B: TRS (key 4, ground)</td><td>A→C: 3-pole TRS (key 1, key 2, ground) · C→B: 4-pole TRRS (keys 1, 2, 4, ground)</td></tr>
+    <tr><td>Cables along the trackball's left side</td><td>two long ones</td><td>two short hops, A to C to B</td></tr>
+    <tr><td>Jacks</td><td>A: 1 · B: 2 · C: 1</td><td>A: 1 · B: 1 · C: 2</td></tr>
+    <tr><td>Use a pod on its own</td><td>A or C alone, yes</td><td>C alone yes; A needs C plugged in</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+if(!window.THREE){document.querySelectorAll('.view').forEach(v=>v.innerHTML='<div class="err">3D view could not load.</div>');return;}
+const V=THREE.Vector3;
+
+function roundedRect(w,d,r){const s=new THREE.Shape(),x=-w/2,y=-d/2;
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);
+  s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
+function slab(w,d,h,r,mat){const g=new THREE.ExtrudeGeometry(roundedRect(w-3,d-3,r),{depth:h-3,bevelEnabled:true,bevelThickness:1.5,bevelSize:1.5,bevelSegments:4,curveSegments:10});
+  g.rotateX(-Math.PI/2);g.translate(0,1.5,0);const m=new THREE.Mesh(g,mat);m.castShadow=m.receiveShadow=true;return m;}
+
+function build(cfg){
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0xd9d4cc);
+  scene.fog=new THREE.Fog(0xd9d4cc,700,1300);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x7a6a58,0.55));
+  const sun=new THREE.DirectionalLight(0xfff4e6,0.95);sun.position.set(-180,420,260);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-350,right:350,top:350,bottom:-350,near:10,far:1000});sun.shadow.bias=-0.0005;sun.shadow.radius=4;scene.add(sun);
+  const fill=new THREE.DirectionalLight(0xdde8ff,0.3);fill.position.set(300,200,-200);scene.add(fill);
+
+  // desk: subtle wood grain via canvas texture
+  const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
+  x.fillStyle='#8a5a3a';x.fillRect(0,0,512,512);
+  for(let i=0;i<220;i++){x.strokeStyle=`rgba(${60+Math.random()*40|0},${30+Math.random()*25|0},${15+Math.random()*15|0},${0.08+Math.random()*0.12})`;
+    x.lineWidth=1+Math.random()*3;x.beginPath();const y0=Math.random()*512;x.moveTo(0,y0);
+    for(let k=0;k<=8;k++)x.lineTo(k*64,y0+Math.sin(k*0.7+i)*6);x.stroke();}
+  const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,2);
+  const desk=new THREE.Mesh(new THREE.PlaneGeometry(1400,1000),new THREE.MeshStandardMaterial({map:tex,roughness:0.55,metalness:0}));
+  desk.rotation.x=-Math.PI/2;desk.receiveShadow=true;scene.add(desk);
+
+  const pla=new THREE.MeshStandardMaterial({color:0x1d1e20,roughness:0.8});
+  const tbMat=new THREE.MeshStandardMaterial({color:0x151617,roughness:0.35,metalness:0.1});
+  const capMat=new THREE.MeshStandardMaterial({color:cfg===3?0x3c3f44:0x8d9196,roughness:0.7});
+  const swMat=new THREE.MeshStandardMaterial({color:0x111111,roughness:0.6});
+  const steel=new THREE.MeshStandardMaterial({color:0xc9ccd0,metalness:0.9,roughness:0.25});
+
+  // trackball
+  const tb=new THREE.Group();scene.add(tb);
+  const bodyG=new THREE.SphereGeometry(1,64,32,0,Math.PI*2,0,Math.PI/2);
+  const body=new THREE.Mesh(bodyG,tbMat);body.scale.set(32,39.3,62.5);body.position.set(0,0,0);body.castShadow=body.receiveShadow=true;tb.add(body);
+  const btn=new THREE.Mesh(new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x232528,roughness:0.45}));
+  btn.scale.set(25,40.5,34);btn.position.set(4,0,-18);btn.castShadow=true;tb.add(btn);
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(17,48,32),new THREE.MeshStandardMaterial({color:0x0f6fb8,roughness:0.12,metalness:0.55}));
+  ball.position.set(-17,21,16);ball.castShadow=true;tb.add(ball);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(17.5,2,12,48),tbMat);ring.position.copy(ball.position);ring.rotation.set(-1.0,0.6,0);tb.add(ring);
+  tb.rotation.y=-0.12;
+  if(cfg===3){
+    const TILTB=20*Math.PI/180, hx=20;            // hinge along the right edge
+    const piv=new THREE.Group();piv.position.set(hx,0,0);scene.add(piv);
+    scene.remove(tb);tb.rotation.y=0;tb.position.set(-32,0,0);piv.add(tb);piv.rotation.set(0,-0.12,-TILTB);
+    const L=118,W=64,hgt=W*Math.sin(TILTB);       // hinge base wedge filling the gap under the raised side
+    const wsh=new THREE.Shape();wsh.moveTo(0,0);wsh.lineTo(-W*Math.cos(TILTB),0);wsh.lineTo(-W*Math.cos(TILTB),hgt);wsh.lineTo(0,0);
+    const wg=new THREE.ExtrudeGeometry(wsh,{depth:L,bevelEnabled:false});wg.translate(0,0,-L/2);
+    const wm=new THREE.Mesh(wg,new THREE.MeshStandardMaterial({color:0x1b1c1e,roughness:0.6}));wm.castShadow=wm.receiveShadow=true;
+    const wgp=new THREE.Group();wgp.position.set(hx,0,0);wgp.rotation.y=-0.12;wgp.add(wm);scene.add(wgp);
+  }
+
+  function keycap(){const g=new THREE.Group();
+    const sw=new THREE.Mesh(new THREE.BoxGeometry(15.6,5,15.6),swMat);sw.position.y=2.5;g.add(sw);
+    const cg=new THREE.CylinderGeometry(9.3,12.7,8.5,4,1);cg.rotateY(Math.PI/4);const cap=new THREE.Mesh(cg,capMat);cap.position.y=9.2;cap.castShadow=true;g.add(cap);
+    const dish=new THREE.Mesh(new THREE.CylinderGeometry(8.6,8.6,0.6,4),new THREE.MeshStandardMaterial({color:0x9a9ea3,roughness:0.6}));dish.geometry.rotateY(Math.PI/4);dish.position.y=13.6;g.add(dish);
+    return g;}
+  function jack(type){const g=new THREE.Group();
+    if(type==='rj'){const m=new THREE.Mesh(new THREE.BoxGeometry(12,9,2),new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:0.5}));g.add(m);}
+    else{const m=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,2,24),steel);m.rotation.x=Math.PI/2;g.add(m);
+      const h=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,2.2,16),new THREE.MeshStandardMaterial({color:0x050505}));h.rotation.x=Math.PI/2;g.add(h);}
+    return g;}
+
+  const U=cfg===3, PY=U?3:0;
+  // ---- one-piece sculpted dock (view 3) ----
+  if(cfg===3){
+    const path=new THREE.CatmullRomCurve3([[-58,48],[-66,6],[-63,-40],[-47,-80],[-12,-99],[26,-99]].map(q=>new V(q[0],0,q[1])),false,'centripetal');
+    const ss=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+    const zones=[[0,{w:42,hl:14,ho:56}],[0.22,{w:42,hl:14,ho:56}],[0.36,{w:30,hl:10,ho:44}],[0.60,{w:30,hl:10,ho:44}],[0.74,{w:32,hl:6,ho:32}],[1,{w:32,hl:6,ho:32}]];
+    function dims0(t){for(let i=0;i<zones.length-1;i++){const[a,A]=zones[i],[b,Bz]=zones[i+1];if(t<=b){const k=ss((t-a)/(b-a));return{w:A.w+(Bz.w-A.w)*k,hl:A.hl+(Bz.hl-A.hl)*k,ho:A.ho+(Bz.ho-A.ho)*k};}}return Object.assign({},zones[zones.length-1][1]);}
+    // ends sweep down and narrow like a wave tip instead of stopping square
+    function dims(t){const d=dims0(t),e=ss(Math.min(t,1-t)/0.08),f=0.28+0.72*e;return{w:d.w*(0.7+0.3*e),hl:d.hl*f,ho:d.ho*f};}
+    function frame(t){const c=path.getPointAt(t),tg=path.getTangentAt(t).setY(0).normalize();const nin=new V(-tg.z,0,tg.x);return{c,tg,nin};}
+    const R=6;
+    function profile(d){const w=d.w,P=[];const r=Math.min(R,d.ho*0.4),ri=Math.min(2.5,d.hl*0.4);
+      P.push([-w/2,0],[w/2,0],[w/2,d.hl-ri]);
+      for(let j=1;j<=3;j++){const an=Math.PI/4*j/3;P.push([w/2-ri+ri*Math.cos(an),d.hl-ri+ri*Math.sin(an)]);}
+      for(let j=1;j<=6;j++){const k=j/6;const x0=w/2-ri*0.3,y0=d.hl-ri*0.3;P.push([x0+(-w/2+r-x0)*k,y0+(d.ho-y0)*k]);}
+      for(let j=1;j<=6;j++){const an=Math.PI/2*j/6;P.push([-w/2+r-r*Math.sin(an),d.ho-r+r*Math.cos(an)]);}
+      P.push([-w/2,d.ho-r]);return P;}
+    const S=220,secs=[];
+    for(let i=0;i<=S;i++){const t=i/S,f=frame(t),d=dims(t),pr=profile(d);
+      secs.push(pr.map(([a,v])=>f.c.clone().add(f.nin.clone().multiplyScalar(a)).setY(v+PY)));}
+    const K=secs[0].length,pos=[],col=[];
+    const cSide=new THREE.Color(0x121315).convertSRGBToLinear(),cTop=new THREE.Color(0x3a3d42).convertSRGBToLinear(),cEdge=new THREE.Color(0x232529).convertSRGBToLinear();
+    // segments: 0 bottom, 1 inner wall, 2-4 inner round, 5-10 top face, 11-16 outer round, 17 outer wall
+    const segCol=j=>j>=5&&j<=10?cTop:(j>=2&&j<=4)||(j>=11&&j<=16)?cEdge:cSide;
+    for(let j=0;j<K;j++){const j2=(j+1)%K,c=segCol(j);for(let i=0;i<S;i++){const a=secs[i][j],b=secs[i+1][j],c2=secs[i+1][j2],d2=secs[i][j2];pos.push(a,b,c2,a,c2,d2);for(let n=0;n<6;n++)col.push(c.r,c.g,c.b);}}
+    [0,S].forEach((i,e)=>{const ring=secs[i];const cen=ring.reduce((m,q)=>m.add(q),new V()).multiplyScalar(1/K);
+      for(let j=0;j<K;j++){const a=ring[j],b=ring[(j+1)%K];e?pos.push(cen,a,b):pos.push(cen,b,a);for(let n=0;n<3;n++)col.push(cSide.r,cSide.g,cSide.b);}});
+    const geo=new THREE.BufferGeometry().setFromPoints(pos);geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
+    const bodyMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.62,metalness:0.05,side:THREE.DoubleSide});
+    // style lines: an orange accent piping along the outer crest, and three grooves sweeping along the outer wall
+    const accentC=new THREE.Color(0xF07A1E).convertSRGBToLinear();const accentMat=new THREE.MeshStandardMaterial({color:accentC,emissive:accentC,emissiveIntensity:0.15,roughness:0.4});
+    const grooveMat=new THREE.MeshStandardMaterial({color:0x0b0b0c,roughness:0.9});
+    function along(fn,r,mat){const pts=[];for(let i=2;i<=S-2;i++){const t=i/S;pts.push(fn(t));}
+      const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),400,r,8,false),mat);m.castShadow=true;scene.add(m);}
+    along(t=>{const f=frame(t),d=dims(t),r=Math.min(R,d.ho*0.4),an=Math.PI/4;return f.c.clone().add(f.nin.clone().multiplyScalar(-d.w/2+r-r*Math.sin(an)-0.4)).setY(d.ho-r+r*Math.cos(an)+0.4+PY);},1.3,accentMat);
+    [0.28,0.42,0.56].forEach(k=>along(t=>{const f=frame(t),d=dims(t);return f.c.clone().add(f.nin.clone().multiplyScalar(-d.w/2-0.15)).setY(d.ho*k+PY);},0.75,grooveMat));
+    const dock=new THREE.Mesh(geo,bodyMat);dock.castShadow=dock.receiveShadow=true;scene.add(dock);
+    // a thin foot plate under the whole body
+    // mount helper: place a group on the sloped face at path t, offset a across (inner +)
+    function onFace(t,a){const f=frame(t),d=dims(t),slope=Math.atan2(d.ho-d.hl,d.w-R);
+      const h=d.hl+(d.ho-d.hl)*((d.w/2-a)/(d.w-R));const N=new V(0,1,0).multiplyScalar(Math.cos(slope)).add(f.nin.clone().multiplyScalar(Math.sin(slope))).normalize();
+      const X=f.tg.clone(),Z=new V().crossVectors(X,N).normalize();const g=new THREE.Group();g.matrixAutoUpdate=true;
+      const m=new THREE.Matrix4().makeBasis(X,N,Z);g.quaternion.setFromRotationMatrix(m);g.position.copy(f.c.clone().add(f.nin.clone().multiplyScalar(a))).setY(h+PY);scene.add(g);return g;}
+    // thumb keys 1 + 2 side by side on the rear rise
+    [0.085,0.19].forEach(t=>{const g=onFace(t,0);g.add(keycap());});
+    // key 3 + analog stick on the front rise (smaller zone)
+    onFace(0.775,0).add(keycap());
+    const sg=onFace(0.9,0);
+    const sb=new THREE.Mesh(new THREE.SphereGeometry(10,32,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:0.5}));sg.add(sb);
+    const sh2=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3,12,16),new THREE.MeshStandardMaterial({color:0x222222}));sh2.position.y=8;sg.add(sh2);
+    const sc=new THREE.Mesh(new THREE.CylinderGeometry(9,8.5,4,32),new THREE.MeshStandardMaterial({color:0x3a3d40,roughness:0.85}));const scr=new THREE.Mesh(new THREE.TorusGeometry(8.6,0.9,8,32),accentMat);scr.rotation.x=Math.PI/2;scr.position.y=17.6;sg.add(scr);sc.position.y=15.5;sc.castShadow=true;sg.add(sc);
+    // rocker on the middle ridge: switch hidden in a low cowl, seesaw lever reaching over the index finger
+    const tm=0.47,f=frame(tm),d=dims(tm);
+    const surf=a=>d.hl+(d.ho-d.hl)*((d.w/2-a)/(d.w-R))+PY;
+    const G=new THREE.Group();G.position.copy(f.c);G.rotation.y=Math.atan2(-f.nin.z,f.nin.x);scene.add(G);
+    const swA=-5,pvA=12,swTop=surf(swA)+5;
+    const cowl=new THREE.Mesh(new THREE.CylinderGeometry(12,13,6,28,1,false,0,Math.PI),pla);cowl.rotation.set(0,Math.PI/2,0);cowl.position.set(swA,surf(swA)+1,0);
+    const sw=new THREE.Mesh(new THREE.BoxGeometry(15.6,5,15.6),swMat);sw.position.set(swA,surf(swA)+2.5,0);G.add(sw);
+    const stem2=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),new THREE.MeshStandardMaterial({color:0xd04a1a}));stem2.position.set(swA,swTop+1.5,0);G.add(stem2);
+    const pinY=swTop+5.5;
+    const postH=pinY-surf(pvA)+3,post2=new THREE.Mesh(new THREE.BoxGeometry(12,postH,10),pla);post2.position.set(pvA,surf(pvA)+postH/2-1,0);post2.castShadow=true;G.add(post2);
+    const pin2=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,16,16),steel);pin2.rotation.x=Math.PI/2;pin2.position.set(pvA,pinY,0);G.add(pin2);
+    G.updateMatrixWorld(true);
+    const pivotW=new V(pvA,pinY,0).applyMatrix4(G.matrixWorld),target=(()=>{scene.updateMatrixWorld(true);const lx=-12,lz=-40,hy=39.3*Math.sqrt(Math.max(0,1-(lx/32)**2-(lz/62.5)**2));return new V(lx,hy+15,lz).applyMatrix4(tb.matrixWorld);})();
+    const reach=new V(target.x-pivotW.x,0,target.z-pivotW.z).length(),tilt=Math.atan2(target.y-pinY,reach);
+    G.rotation.y=Math.atan2(-(target.z-pivotW.z),(target.x-pivotW.x));G.position.copy(f.c);G.updateMatrixWorld(true);
+    const lev=new THREE.Group();lev.position.set(pvA,pinY,0);lev.rotation.z=tilt;G.add(lev);
+    const arm2=slab(reach+30+12,11,4,2,pla);arm2.position.set((reach-30)/2+6,-2,0);lev.add(arm2);
+    const pad2=slab(30,22,4,6,accentMat);pad2.position.set(reach-4,-3.5,0);lev.add(pad2);
+    // USB-C on the outer (back) side of the front rise
+    const fu=frame(0.9),du=dims(0.9);
+    const pU=fu.c.clone().add(fu.nin.clone().multiplyScalar(-du.w/2)).setY(10+PY);
+    const usbP=new THREE.Mesh(new THREE.BoxGeometry(9,4,2),new THREE.MeshStandardMaterial({color:0x111111}));usbP.position.copy(pU);usbP.lookAt(pU.clone().add(fu.nin.clone().negate()));scene.add(usbP);
+    const usbMat=new THREE.MeshStandardMaterial({color:0x262626,roughness:0.6});
+    const dir=fu.nin.clone().negate();
+    const plugU=new THREE.Mesh(new THREE.BoxGeometry(11,6,20),usbMat);plugU.position.copy(pU.clone().add(dir.clone().multiplyScalar(10)));plugU.lookAt(pU.clone().add(dir.clone().multiplyScalar(30)));plugU.castShadow=true;scene.add(plugU);
+    const st=pU.clone().add(dir.clone().multiplyScalar(20));
+    const cur=new THREE.CatmullRomCurve3([st,st.clone().add(dir.clone().multiplyScalar(14)).setY(2.5),new V(st.x-10,2.5,-260),new V(st.x-40,2.5,-420),new V(st.x-80,2.5,-560)],false,'centripetal');
+    const cab=new THREE.Mesh(new THREE.TubeGeometry(cur,200,2.2,10,false),usbMat);cab.castShadow=true;scene.add(cab);
+    // rubber feet
+    [0.04,0.35,0.65,0.96].forEach(t=>{const fr=frame(t);const ft=new THREE.Mesh(new THREE.CylinderGeometry(5,5,PY,16),new THREE.MeshStandardMaterial({color:0x111111,roughness:0.95}));ft.position.copy(fr.c).setY(PY/2);scene.add(ft);});
+    return scene;
+  }
+  // 45-degree wedge: low edge at local +z (toward the hand), face rising away from it
+  const TILT=Math.PI/4;
+  function wedge(w,d,h,mat){const rise=d*Math.tan(TILT),sh=new THREE.Shape();
+    sh.moveTo(d/2,0);sh.lineTo(d/2,h);sh.lineTo(-d/2,h+rise);sh.lineTo(-d/2,0);sh.lineTo(d/2,0);
+    const g=new THREE.ExtrudeGeometry(sh,{depth:w-3,bevelEnabled:true,bevelThickness:1.5,bevelSize:1.5,bevelSegments:3});
+    g.rotateY(-Math.PI/2);g.translate((w-3)/2,0,0);const m=new THREE.Mesh(g,mat);m.castShadow=m.receiveShadow=true;return m;}
+  function face(g,d,h){const f=new THREE.Group();f.position.set(0,h+d/2*Math.tan(TILT)+1.5,0);f.rotation.x=TILT;g.add(f);return f;}
+  function wpod(name,pos,rotY,w,d,h){const g=new THREE.Group();g.position.copy(pos);g.rotation.y=rotY;g.add(wedge(w,d,h,pla));scene.add(g);pods[name]={g,h,j:{}};return g;}
+  // pods: each with local jack points {name:[local pos, local outward dir]}
+  const pods={};
+  function pod(name,pos,rotY,w,d,h){const g=new THREE.Group();g.position.copy(pos);g.rotation.y=rotY;g.add(slab(w,d,h,7,pla));scene.add(g);pods[name]={g,h,j:{}};return g;}
+  function addJack(name,key,type,lp,ldir){const P=pods[name];const j=jack(type);j.position.copy(lp);j.lookAt(lp.clone().add(ldir));P.g.add(j);P.j[key]={type,lp,ldir};}
+  function world(name,key){const P=pods[name],J=P.j[key];P.g.updateMatrixWorld(true);
+    const p=J.lp.clone().applyMatrix4(P.g.matrixWorld);const d=J.ldir.clone().transformDirection(P.g.matrixWorld);return{p,d,type:J.type};}
+
+  // A: thumb pod (keys 1, 2 side by side)
+  const A=wpod('A',new V(-128,PY,58),1.92,70,44,12);
+  const Af=face(A,44,12);[-11,11].forEach(xx=>{const k=keycap();k.position.set(xx,0,0);Af.add(k);});
+  const usb=new THREE.Mesh(new THREE.BoxGeometry(2,4,9),new THREE.MeshStandardMaterial({color:0x111111}));
+
+  // B: finger pod (key 3 + analog stick)
+  const BW=U?62:94, BD=U?38:52, SX=U?13:18;
+  const B=wpod('B',U?new V(0,PY,-138):new V(-14,0,-176),0,BW,BD,U?8:12);
+  const Bf=face(B,BD,U?8:12);
+  const k3=keycap();k3.position.set(U?-15:-26,0,0);Bf.add(k3);
+  const stkBase=new THREE.Mesh(new THREE.SphereGeometry(10,32,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:0.5}));stkBase.position.set(SX,0,0);Bf.add(stkBase);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3,12,16),new THREE.MeshStandardMaterial({color:0x222222}));shaft.position.set(SX,8,0);Bf.add(shaft);
+  const stCap=new THREE.Mesh(new THREE.CylinderGeometry(9,8.5,4,32),new THREE.MeshStandardMaterial({color:0x3a3d40,roughness:0.85}));stCap.position.set(SX,15.5,0);stCap.castShadow=true;Bf.add(stCap);
+  const stRim=new THREE.Mesh(new THREE.TorusGeometry(8.4,1,8,32),new THREE.MeshStandardMaterial({color:0x2c2f31,roughness:0.8}));stRim.rotation.x=Math.PI/2;stRim.position.set(SX,17.5,0);Bf.add(stRim);
+
+  // C: rocker pod (seesaw lever, switch upright in a tower)
+  const C=pod('C',new V(-118,PY,-40),0,70,42,14);
+  const tower=slab(26,26,25,4,pla);tower.position.set(-20,13,0);C.add(tower);
+  const sw4=new THREE.Mesh(new THREE.BoxGeometry(15.6,5,15.6),swMat);sw4.position.set(-20,40.5,0);C.add(sw4);
+  const stem=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),new THREE.MeshStandardMaterial({color:0xd04a1a}));stem.position.set(-20,44.5,0);C.add(stem);
+  const post=slab(14,14,35,3,pla);post.position.set(10,13,0);C.add(post);
+  const pin=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,20,16),steel);pin.rotation.x=Math.PI/2;pin.position.set(10,49,0);C.add(pin);
+  const thumbScrew=new THREE.Mesh(new THREE.CylinderGeometry(5,5,4,20),new THREE.MeshStandardMaterial({color:0x777a7e,metalness:0.6,roughness:0.4}));thumbScrew.rotation.z=Math.PI/2;thumbScrew.position.set(1,31,0);C.add(thumbScrew);
+  const lever=new THREE.Group();lever.position.set(10,49,0);lever.rotation.z=-0.06;C.add(lever);
+  const arm=slab(138,12,4,2,pla);arm.position.set(38,-2,0);lever.add(arm);
+  const pad=slab(30,24,4,6,new THREE.MeshStandardMaterial({color:0x3a3d40,roughness:0.9}));pad.position.set(94,-3.5,0);lever.add(pad);
+
+  // jacks (all 3.5 mm audio: no power runs between pods, so plugging in live is safe)
+  const usbB=new THREE.Mesh(new THREE.BoxGeometry(9,4,2),new THREE.MeshStandardMaterial({color:0x111111}));usbB.position.set(U?16:20,9,-(BD/2+1));B.add(usbB);
+  // cables
+  const rjMat=new THREE.MeshStandardMaterial({color:0xe8e8e4,roughness:0.6});
+  const auMat=new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:0.55});
+  const usbMat=new THREE.MeshStandardMaterial({color:0x262626,roughness:0.6});
+  function plug(type,at){const g=new THREE.Group();
+    if(type==='rj'){const b=new THREE.Mesh(new THREE.BoxGeometry(11,8,16),new THREE.MeshPhysicalMaterial({color:0xddeeff,roughness:0.15,transmission:0.5,transparent:true,opacity:0.75}));b.position.z=8;g.add(b);
+      const boot=new THREE.Mesh(new THREE.BoxGeometry(8,6,10),rjMat);boot.position.z=19;g.add(boot);}
+    else if(type==='au'){const tip=new THREE.Mesh(new THREE.CylinderGeometry(1.75,1.75,4,16),steel);tip.rotation.x=Math.PI/2;tip.position.z=1;g.add(tip);
+      const body=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3,18,20),auMat);body.rotation.x=Math.PI/2;body.position.z=12;g.add(body);}
+    else{const b=new THREE.Mesh(new THREE.BoxGeometry(11,6,20),usbMat);b.position.z=10;g.add(b);}
+    g.position.copy(at.p);g.lookAt(at.p.clone().add(at.d));g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(g);
+    return at.p.clone().add(at.d.clone().multiplyScalar(type==='rj'?24:type==='au'?21:20));}
+  function cable(type,from,to,mids){
+    const a=plug(type,from), b=to?plug(type,to):null;
+    const pts=[a, a.clone().add(from.d.clone().multiplyScalar(14)).setY(Math.max(2.5,a.y-4)), ...mids.map(m=>new V(m[0],2.5,m[1]))];
+    if(b){pts.push(b.clone().add(to.d.clone().multiplyScalar(14)).setY(Math.max(2.5,b.y-4)));pts.push(b);}
+    const curve=new THREE.CatmullRomCurve3(pts,false,'centripetal');
+    const r=type==='rj'?1.9:type==='au'?1.8:2.2;
+    const m=new THREE.Mesh(new THREE.TubeGeometry(curve,220,r,10,false),type==='rj'?rjMat:type==='au'?auMat:usbMat);
+    m.castShadow=true;m.receiveShadow=true;scene.add(m);}
+
+  if(U){
+    const pts=[[-190,100],[-212,20],[-198,-80],[-160,-150],[-100,-168],[-30,-166],[38,-164],[38,-112],[-30,-106],[-62,-100],[-90,-72],[-96,-30],[-88,30],[-92,76],[-120,112],[-168,122]];
+    const sh=new THREE.Shape();pts.forEach((q,i)=>i?sh.lineTo(q[0],-q[1]):sh.moveTo(q[0],-q[1]));sh.closePath();
+    const g=new THREE.ExtrudeGeometry(sh,{depth:PY-2,bevelEnabled:true,bevelThickness:1,bevelSize:2,bevelSegments:3,curveSegments:24});
+    g.rotateX(-Math.PI/2);g.translate(0,1,0);const plate=new THREE.Mesh(g,pla);plate.castShadow=plate.receiveShadow=true;scene.add(plate);
+    const feetMat=new THREE.MeshStandardMaterial({color:0x111111,roughness:0.95});
+    [[-180,80],[-195,-60],[-120,-165],[25,-138],[-100,60]].forEach(q=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(5,5,1,16),feetMat);f.position.set(q[0],0.5,q[1]);scene.add(f);});
+  }
+  if(!U) addJack('C','au','au',new V(-35.5,7,0),new V(-1,0,0));
+  if(U){}
+  else if(cfg===1){
+    addJack('A','out','au',new V(-12,9,-23.5),new V(0,0,-1));
+    addJack('B','a','au',new V(-47.5,10,10),new V(-1,0,0));
+    addJack('B','c','au',new V(-47.5,10,-12),new V(-1,0,0));
+    cable('au',world('A','out'),world('B','a'),[[-200,-20],[-185,-130],[-110,-182]]);
+    cable('au',world('C','au'),world('B','c'),[[-168,-62],[-150,-150],[-95,-196]]);
+  } else {
+    addJack('C','out','au',new V(6,7,-21.5),new V(0,0,-1));
+    addJack('A','out','au',new V(-12,9,-23.5),new V(0,0,-1));
+    addJack('B','c','au',new V(-47.5,10,0),new V(-1,0,0));
+    cable('au',world('A','out'),world('C','au'),[[-200,10],[-185,-30]]);
+    cable('au',world('C','out'),world('B','c'),[[-112,-118],[-96,-172]]);
+  }
+  // USB-C from the analog pod (B) straight back to the computer
+  const Bu=(()=>{B.updateMatrixWorld(true);return{p:new V(20,9,-28).applyMatrix4(B.matrixWorld),d:new V(0,0,-1).transformDirection(B.matrixWorld),type:'usb'};})();
+  cable('usb',Bu,null,U?[[16,-250],[0,-400],[-40,-560]]:[[10,-290],[-20,-420],[-60,-560]]);
+  return scene;
+}
+
+function mount(el,cfg){
+  const scene=build(cfg);
+  const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+  r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
+  el.appendChild(r.domElement);
+  const cam=new THREE.PerspectiveCamera(34,4/3,5,3000);
+  if(cfg===3)cam.position.set(90,230,250);else cam.position.set(120,300,330);
+  const target=cfg===3?new V(-25,12,-25):new V(-70,10,-60);
+  let ctl=null;
+  if(THREE.OrbitControls){ctl=new THREE.OrbitControls(cam,r.domElement);ctl.target.copy(target);ctl.enableDamping=true;ctl.minDistance=cfg===3?120:180;ctl.maxDistance=900;ctl.maxPolarAngle=Math.PI*0.48;ctl.update();}
+  else cam.lookAt(target);
+  function size(){const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+  new ResizeObserver(()=>{size();r.render(scene,cam);}).observe(el);size();
+  let running=false;
+  function loop(){running=true;const moved=ctl?ctl.update():false;r.render(scene,cam);if(moved){requestAnimationFrame(loop);}else running=false;}
+  if(ctl){ctl.addEventListener('change',()=>{if(!running)requestAnimationFrame(loop);});}
+  r.render(scene,cam);
+}
+try{mount(document.getElementById('v3'),3);mount(document.getElementById('v1'),1);mount(document.getElementById('v2'),2);}
+catch(e){document.querySelectorAll('.view').forEach(v=>{if(!v.querySelector('canvas'))v.innerHTML='<div class="err">3D view could not start: '+e.message+'</div>';});}
+})();
+</script>

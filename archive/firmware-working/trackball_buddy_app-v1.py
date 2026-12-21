@@ -1,0 +1,532 @@
+#!/usr/bin/env python3
+"""Trackball Buddy settings app (GTK 4).
+
+Edits profiles for the 5 keys and the 4 joystick directions and saves them as
+config.json on the XIAO's CIRCUITPY drive, then tells the firmware to reload
+over its second USB serial channel. The settings live on the device, so the
+Trackball Buddy keeps them without this app.
+"""
+import glob, json, os, subprocess, sys, termios, time
+
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+INPUTS = [("key1", "Key 1 (nearest the wrist)"), ("key2", "Key 2"), ("key3", "Key 3"),
+          ("key4", "Key 4"), ("key5", "Key 5"), ("up", "Stick up"), ("down", "Stick down"),
+          ("left", "Stick left"), ("right", "Stick right")]
+TYPES = [("none", "Nothing"), ("keys", "Key / shortcut"), ("media", "Media key"), ("text", "Type text")]
+MEDIA = [("PLAY_PAUSE", "Play / pause"), ("SCAN_NEXT_TRACK", "Next track"),
+         ("SCAN_PREVIOUS_TRACK", "Previous track"), ("STOP", "Stop"), ("MUTE", "Mute"),
+         ("VOLUME_INCREMENT", "Volume up"), ("VOLUME_DECREMENT", "Volume down"),
+         ("BRIGHTNESS_INCREMENT", "Brightness up"), ("BRIGHTNESS_DECREMENT", "Brightness down"),
+         ("FAST_FORWARD", "Fast forward"), ("REWIND", "Rewind"), ("EJECT", "Eject")]
+ARROWS = {"up": "UP_ARROW", "down": "DOWN_ARROW", "left": "LEFT_ARROW", "right": "RIGHT_ARROW"}
+
+# friendly name <-> adafruit_hid Keycode name
+MODS = [("Ctrl", "LEFT_CONTROL"), ("Shift", "LEFT_SHIFT"), ("Alt", "LEFT_ALT"), ("AltGr", "RIGHT_ALT"),
+        ("Super", "GUI")]
+NAMED = {"Enter": "ENTER", "Esc": "ESCAPE", "Tab": "TAB", "Space": "SPACEBAR", "Backspace": "BACKSPACE",
+         "Delete": "DELETE", "Insert": "INSERT", "Home": "HOME", "End": "END", "PageUp": "PAGE_UP",
+         "PageDown": "PAGE_DOWN", "Up": "UP_ARROW", "Down": "DOWN_ARROW", "Left": "LEFT_ARROW",
+         "Right": "RIGHT_ARROW", "PrintScreen": "PRINT_SCREEN", "ScrollLock": "SCROLL_LOCK",
+         "Pause": "PAUSE", "CapsLock": "CAPS_LOCK", "Menu": "APPLICATION",
+         "-": "MINUS", "=": "EQUALS", "[": "LEFT_BRACKET", "]": "RIGHT_BRACKET", "\\": "BACKSLASH",
+         ";": "SEMICOLON", "'": "QUOTE", ",": "COMMA", ".": "PERIOD", "/": "FORWARD_SLASH", "`": "GRAVE_ACCENT"}
+DIGITS = ["ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"]
+for _i, _n in enumerate(DIGITS):
+    NAMED[str(_i)] = _n
+for _c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+    NAMED[_c] = _c
+for _f in range(1, 25):
+    NAMED["F%d" % _f] = "F%d" % _f
+ALIASES = {"control": "Ctrl", "ctl": "Ctrl", "win": "Super", "meta": "Super", "cmd": "Super",
+           "return": "Enter", "escape": "Esc", "del": "Delete", "pgup": "PageUp", "pgdn": "PageDown",
+           "spacebar": "Space"}
+TO_HID = {k.lower(): v for k, v in NAMED.items()}
+TO_HID.update({k.lower(): v for k, v in MODS})
+TO_HID.update({a: TO_HID[b.lower()] for a, b in ALIASES.items()})
+FROM_HID = {v: k for k, v in list(NAMED.items()) + MODS}
+FROM_HID.update({"LEFT_CONTROL": "Ctrl", "RIGHT_CONTROL": "Ctrl", "RIGHT_SHIFT": "Shift"})
+
+# GDK key names -> friendly names (for Record)
+GDK = {"Return": "Enter", "KP_Enter": "Enter", "Escape": "Esc", "Tab": "Tab", "ISO_Left_Tab": "Tab",
+       "space": "Space", "BackSpace": "Backspace", "Delete": "Delete", "Insert": "Insert", "Home": "Home",
+       "End": "End", "Page_Up": "PageUp", "Prior": "PageUp", "Page_Down": "PageDown", "Next": "PageDown",
+       "Up": "Up", "Down": "Down", "Left": "Left", "Right": "Right", "Print": "PrintScreen",
+       "Scroll_Lock": "ScrollLock", "Pause": "Pause", "Caps_Lock": "CapsLock", "Menu": "Menu",
+       "minus": "-", "equal": "=", "bracketleft": "[", "bracketright": "]", "backslash": "\\",
+       "semicolon": ";", "apostrophe": "'", "comma": ",", "period": ".", "slash": "/", "grave": "`"}
+MOD_KEYVALS = {"Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R", "Super_L", "Super_R",
+               "Meta_L", "Meta_R", "ISO_Level3_Shift", "Hyper_L", "Hyper_R"}
+
+
+def keys_to_text(names):
+    return "+".join(FROM_HID.get(n, n) for n in names)
+
+
+def text_to_keys(text):
+    out = []
+    for part in [p.strip() for p in text.replace(" + ", "+").split("+") if p.strip()]:
+        hid = TO_HID.get(part.lower())
+        if hid is None:
+            raise ValueError('"%s" is not a key I know' % part)
+        out.append(hid)
+    if not out:
+        raise ValueError("no key given")
+    return out
+
+
+def default_map():
+    m = {n: {"type": "none"} for n, _ in INPUTS}
+    for d, k in ARROWS.items():
+        m[d] = {"type": "keys", "keys": [k]}
+    return m
+
+
+def default_config():
+    return {"version": 1, "active": "Default", "profiles": [{"name": "Default", "map": default_map()}]}
+
+
+# ---------------------------------------------------------------- device access
+def find_drive():
+    try:
+        out = subprocess.run(["lsblk", "-J", "-o", "PATH,LABEL,MOUNTPOINTS"], capture_output=True, text=True).stdout
+        for dev in json.loads(out).get("blockdevices", []):
+            for d in [dev] + dev.get("children", []):
+                if d.get("label") == "CIRCUITPY":
+                    mps = [m for m in (d.get("mountpoints") or []) if m]
+                    if mps:
+                        return mps[0]
+                    r = subprocess.run(["udisksctl", "mount", "-b", d["path"]], capture_output=True, text=True)
+                    if r.returncode == 0 and " at " in r.stdout:
+                        return r.stdout.strip().split(" at ", 1)[1].rstrip(".")
+    except Exception:
+        pass
+    return None
+
+
+class DataPort:
+    def __init__(self):
+        self.fd, self.buf = None, b""
+
+    def ensure(self):
+        if self.fd is not None:
+            return True
+        ports = glob.glob("/dev/serial/by-id/*XIAO*-if02")
+        if not ports:
+            return False
+        try:
+            fd = os.open(ports[0], os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+            a = termios.tcgetattr(fd)
+            a[0] = a[1] = a[3] = 0
+            termios.tcsetattr(fd, termios.TCSANOW, a)
+            self.fd = fd
+            return True
+        except OSError:
+            return False
+
+    def close(self):
+        if self.fd is not None:
+            try:
+                os.close(self.fd)
+            except OSError:
+                pass
+        self.fd, self.buf = None, b""
+
+    def send(self, line):
+        if not self.ensure():
+            return False
+        try:
+            os.write(self.fd, (line + "\n").encode())
+            return True
+        except OSError:
+            self.close()
+            return False
+
+    def lines(self):
+        if not self.ensure():
+            return []
+        try:
+            while True:
+                chunk = os.read(self.fd, 4096)
+                if not chunk:
+                    break
+                self.buf += chunk
+        except BlockingIOError:
+            pass
+        except OSError:
+            self.close()
+            return []
+        out = []
+        while b"\n" in self.buf:
+            ln, self.buf = self.buf.split(b"\n", 1)
+            out.append(ln.decode(errors="replace").strip())
+        return out
+
+
+# ---------------------------------------------------------------- UI
+class Row:
+    def __init__(self, win, grid, r, name, label):
+        self.win, self.name = win, name
+        self.label = Gtk.Label(label=label, xalign=0)
+        self.light = Gtk.Label(label="●")
+        self.light.add_css_class("idle")
+        self.kind = Gtk.DropDown.new_from_strings([t[1] for t in TYPES])
+        self.entry = Gtk.Entry(hexpand=True)
+        self.media = Gtk.DropDown.new_from_strings([m[1] for m in MEDIA])
+        self.record = Gtk.Button(label="Record")
+        self.record.connect("clicked", lambda *_: win.start_record(self))
+        self.kind.connect("notify::selected", lambda *_: self.refresh())
+        self.entry.connect("changed", lambda *_: win.mark_dirty())
+        self.media.connect("notify::selected", lambda *_: win.mark_dirty())
+        stack = Gtk.Box(hexpand=True)
+        stack.append(self.entry)
+        stack.append(self.media)
+        for c, w in enumerate((self.light, self.label, self.kind, stack, self.record)):
+            grid.attach(w, c, r, 1, 1)
+
+    def refresh(self):
+        t = TYPES[self.kind.get_selected()][0]
+        self.entry.set_visible(t in ("keys", "text"))
+        self.media.set_visible(t == "media")
+        self.record.set_visible(t == "keys")
+        self.entry.set_placeholder_text({"keys": "e.g. Ctrl+C, F13, Super+Shift+S", "text": "text to type"}.get(t, ""))
+        self.win.mark_dirty()
+
+    def load(self, a):
+        t = a.get("type", "none")
+        idx = [x[0] for x in TYPES].index(t) if t in [x[0] for x in TYPES] else 0
+        self.kind.set_selected(idx)
+        self.entry.set_text(keys_to_text(a.get("keys", [])) if t == "keys" else a.get("text", "") if t == "text" else "")
+        codes = [m[0] for m in MEDIA]
+        self.media.set_selected(codes.index(a["code"]) if t == "media" and a.get("code") in codes else 0)
+        self.refresh()
+
+    def dump(self):
+        t = TYPES[self.kind.get_selected()][0]
+        if t == "keys":
+            return {"type": "keys", "keys": text_to_keys(self.entry.get_text())}
+        if t == "media":
+            return {"type": "media", "code": MEDIA[self.media.get_selected()][0]}
+        if t == "text":
+            return {"type": "text", "text": self.entry.get_text()}
+        return {"type": "none"}
+
+    def flash(self, down):
+        self.light.remove_css_class("idle" if down else "lit")
+        self.light.add_css_class("lit" if down else "idle")
+
+
+class Win(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Trackball Buddy")
+        self.set_default_size(760, 520)
+        self.port, self.drive, self.cfg, self.cur = DataPort(), None, default_config(), 0
+        self.loading, self.dirty, self.recording = False, False, None
+
+        css = Gtk.CssProvider()
+        css.load_from_string(".lit{color:#ff9a3c;} .idle{color:alpha(currentColor,0.25);} "
+                             ".status{opacity:0.8;} .rec{background:#c0392b;color:white;}")
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=12, margin_bottom=12,
+                      margin_start=12, margin_end=12)
+        self.set_child(box)
+
+        top = Gtk.Box(spacing=6)
+        top.append(Gtk.Label(label="Profile:"))
+        self.prof = Gtk.DropDown.new_from_strings([])
+        self.prof.connect("notify::selected", self.on_profile)
+        top.append(self.prof)
+        for label, cb in (("New", self.on_new), ("Duplicate", self.on_dup), ("Rename", self.on_rename),
+                          ("Delete", self.on_delete)):
+            b = Gtk.Button(label=label)
+            b.connect("clicked", cb)
+            top.append(b)
+        self.active_btn = Gtk.Button(label="Use this profile")
+        self.active_btn.connect("clicked", self.on_activate)
+        top.append(self.active_btn)
+        box.append(top)
+
+        self.active_lbl = Gtk.Label(xalign=0)
+        box.append(self.active_lbl)
+
+        grid = Gtk.Grid(column_spacing=10, row_spacing=6)
+        box.append(grid)
+        self.rows = {n: Row(self, grid, i, n, l) for i, (n, l) in enumerate(INPUTS)}
+
+        bottom = Gtk.Box(spacing=8)
+        self.status = Gtk.Label(xalign=0, hexpand=True, wrap=True)
+        self.status.add_css_class("status")
+        bottom.append(self.status)
+        self.reload_btn = Gtk.Button(label="Reload from device")
+        self.reload_btn.connect("clicked", lambda *_: self.load_from_device())
+        bottom.append(self.reload_btn)
+        self.save_btn = Gtk.Button(label="Save to Trackball Buddy")
+        self.save_btn.add_css_class("suggested-action")
+        self.save_btn.connect("clicked", self.on_save)
+        bottom.append(self.save_btn)
+        box.append(bottom)
+
+        keyc = Gtk.EventControllerKey()
+        keyc.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        keyc.connect("key-pressed", self.on_key)
+        self.add_controller(keyc)
+
+        self.load_from_device()
+        GLib.timeout_add(40, self.poll)
+
+    # ---- data
+    def load_from_device(self):
+        self.drive = find_drive()
+        cfg = None
+        if self.drive:
+            try:
+                with open(os.path.join(self.drive, "config.json")) as f:
+                    cfg = json.load(f)
+            except (OSError, ValueError):
+                cfg = None
+        self.cfg = cfg if cfg and cfg.get("profiles") else default_config()
+        for p in self.cfg["profiles"]:
+            m = p.setdefault("map", {})
+            for n, _ in INPUTS:
+                m.setdefault(n, default_map()[n])
+        names = [p["name"] for p in self.cfg["profiles"]]
+        self.cur = names.index(self.cfg.get("active")) if self.cfg.get("active") in names else 0
+        self.refresh_profiles()
+        self.dirty = False
+        self.update_status("Loaded from the device." if self.drive else
+                           "Trackball Buddy drive not found: plug it in, then press Reload.")
+
+    def refresh_profiles(self):
+        self.loading = True
+        self.prof.set_model(Gtk.StringList.new([p["name"] for p in self.cfg["profiles"]]))
+        self.prof.set_selected(self.cur)
+        self.show_profile()
+        self.loading = False
+
+    def show_profile(self):
+        was = self.loading
+        self.loading = True
+        p = self.cfg["profiles"][self.cur]
+        for n, row in self.rows.items():
+            row.load(p["map"].get(n, {"type": "none"}))
+        self.loading = was
+        active = self.cfg.get("active")
+        self.active_lbl.set_markup("Active on the device: <b>%s</b>%s" % (
+            GLib.markup_escape_text(active or "?"),
+            "" if p["name"] == active else "   (you are editing <b>%s</b>)" % GLib.markup_escape_text(p["name"])))
+
+    def store_current(self):
+        p = self.cfg["profiles"][self.cur]
+        for n, row in self.rows.items():
+            p["map"][n] = row.dump()
+
+    def mark_dirty(self):
+        if not self.loading:
+            self.dirty = True
+            self.update_status()
+
+    def update_status(self, msg=None):
+        dev = "connected" if self.port.ensure() else "not connected"
+        txt = "Device %s.%s" % (dev, "  Unsaved changes." if self.dirty else "")
+        self.status.set_text((msg + "  " if msg else "") + txt)
+
+    # ---- profile actions
+    def try_store(self):
+        try:
+            self.store_current()
+            return True
+        except ValueError as e:
+            self.update_status("Fix this first: %s." % e)
+            return False
+
+    def on_profile(self, *_):
+        if self.loading:
+            return
+        sel = self.prof.get_selected()
+        if sel == self.cur or sel == Gtk.INVALID_LIST_POSITION:
+            return
+        if not self.try_store():
+            self.loading = True
+            self.prof.set_selected(self.cur)
+            self.loading = False
+            return
+        self.cur = sel
+        self.show_profile()
+
+    def ask_name(self, title, initial, done):
+        d = Gtk.Window(title=title, transient_for=self, modal=True, default_width=320)
+        b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12, margin_bottom=12,
+                    margin_start=12, margin_end=12)
+        e = Gtk.Entry(text=initial)
+        b.append(e)
+        hb = Gtk.Box(spacing=6, halign=Gtk.Align.END)
+        cancel, ok = Gtk.Button(label="Cancel"), Gtk.Button(label="OK")
+        ok.add_css_class("suggested-action")
+        hb.append(cancel)
+        hb.append(ok)
+        b.append(hb)
+        d.set_child(b)
+
+        def finish(*_):
+            name = e.get_text().strip()
+            if not name:
+                return
+            if name in [p["name"] for p in self.cfg["profiles"]] and name != initial:
+                e.add_css_class("error")
+                return
+            d.destroy()
+            done(name)
+        ok.connect("clicked", finish)
+        e.connect("activate", finish)
+        cancel.connect("clicked", lambda *_: d.destroy())
+        d.present()
+
+    def unique(self, base):
+        names = [p["name"] for p in self.cfg["profiles"]]
+        n, i = base, 2
+        while n in names:
+            n, i = "%s %d" % (base, i), i + 1
+        return n
+
+    def add_profile(self, name, m):
+        self.cfg["profiles"].append({"name": name, "map": m})
+        self.cur = len(self.cfg["profiles"]) - 1
+        self.refresh_profiles()
+        self.dirty = True
+        self.update_status()
+
+    def on_new(self, *_):
+        if self.try_store():
+            self.ask_name("New profile", self.unique("Profile"), lambda n: self.add_profile(n, default_map()))
+
+    def on_dup(self, *_):
+        if self.try_store():
+            src = self.cfg["profiles"][self.cur]
+            self.ask_name("Duplicate profile", self.unique(src["name"] + " copy"),
+                          lambda n: self.add_profile(n, json.loads(json.dumps(src["map"]))))
+
+    def on_rename(self, *_):
+        if not self.try_store():
+            return
+        p = self.cfg["profiles"][self.cur]
+
+        def done(n):
+            if self.cfg.get("active") == p["name"]:
+                self.cfg["active"] = n
+            p["name"] = n
+            self.refresh_profiles()
+            self.dirty = True
+            self.update_status()
+        self.ask_name("Rename profile", p["name"], done)
+
+    def on_delete(self, *_):
+        if len(self.cfg["profiles"]) <= 1:
+            self.update_status("The last profile cannot be deleted.")
+            return
+        p = self.cfg["profiles"].pop(self.cur)
+        if self.cfg.get("active") == p["name"]:
+            self.cfg["active"] = self.cfg["profiles"][0]["name"]
+        self.cur = 0
+        self.refresh_profiles()
+        self.dirty = True
+        self.update_status('Deleted "%s" (not saved yet).' % p["name"])
+
+    def on_activate(self, *_):
+        if not self.try_store():
+            return
+        self.cfg["active"] = self.cfg["profiles"][self.cur]["name"]
+        self.save()
+
+    def on_save(self, *_):
+        if self.try_store():
+            self.save()
+
+    def save(self):
+        self.drive = find_drive()
+        if not self.drive:
+            self.update_status("Not saved: the Trackball Buddy drive was not found.")
+            return
+        path = os.path.join(self.drive, "config.json")
+        try:
+            with open(path + ".tmp", "w") as f:
+                json.dump(self.cfg, f, indent=1)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(path + ".tmp", path)
+            os.sync()
+        except OSError as e:
+            self.update_status("Not saved: %s" % e)
+            return
+        self.dirty = False
+        ok = self.port.send("RELOAD")
+        self.show_profile()
+        self.update_status("Saved on the device." + ("" if ok else " Unplug and replug it to apply."))
+
+    # ---- record a shortcut
+    def start_record(self, row):
+        if self.recording:
+            self.recording.record.remove_css_class("rec")
+            self.recording.record.set_label("Record")
+        self.recording = row
+        row.record.add_css_class("rec")
+        row.record.set_label("Press keys…")
+        self.update_status("Press the shortcut now (Esc alone cancels).")
+
+    def on_key(self, ctl, keyval, keycode, state):
+        row = self.recording
+        if not row:
+            return False
+        name = Gdk.keyval_name(keyval) or ""
+        if name in MOD_KEYVALS:
+            return True
+        ok, base, *_ = Gdk.Display.get_default().translate_key(keycode, 0, 0)
+        bname = Gdk.keyval_name(base) if ok else name
+        mods = []
+        if state & Gdk.ModifierType.CONTROL_MASK:
+            mods.append("Ctrl")
+        if state & Gdk.ModifierType.SHIFT_MASK:
+            mods.append("Shift")
+        if state & Gdk.ModifierType.ALT_MASK:
+            mods.append("Alt")
+        if state & Gdk.ModifierType.SUPER_MASK or state & Gdk.ModifierType.META_MASK:
+            mods.append("Super")
+        key = GDK.get(bname) or (bname.upper() if len(bname) == 1 and bname.isalnum() else
+                                 bname if bname.startswith("F") and bname[1:].isdigit() else None)
+        row.record.remove_css_class("rec")
+        row.record.set_label("Record")
+        self.recording = None
+        if key == "Esc" and not mods:
+            self.update_status("Recording cancelled.")
+            return True
+        if not key:
+            self.update_status('The key "%s" cannot be sent by the Trackball Buddy.' % name)
+            return True
+        row.entry.set_text("+".join(mods + [key]))
+        return True
+
+    # ---- live view of presses
+    def poll(self):
+        for ln in self.port.lines():
+            parts = ln.split()
+            if len(parts) == 3 and parts[0] == "EV" and parts[1] in self.rows:
+                self.rows[parts[1]].flash(parts[2] == "down")
+            elif ln.startswith("ERR"):
+                self.update_status("Device: " + ln)
+        return True
+
+
+class App(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="local.trackballbuddy.settings")
+
+    def do_activate(self):
+        (self.get_active_window() or Win(self)).present()
+
+
+if __name__ == "__main__":
+    sys.exit(App().run(sys.argv))

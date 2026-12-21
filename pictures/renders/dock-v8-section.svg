@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" font-family="sans-serif"><rect width="100%" height="100%" fill="#141414"/>
+<text x="20" y="34" fill="#ddd" font-size="21">Standard section: 24 mm wide x 35 mm tall, 75 deg face (trackball side on the left; grey = keycap and stick cap)</text>
+<polygon points="432.0,461.2 431.6,463.9 430.3,466.4 428.4,468.3 425.9,469.6 423.2,470.0 176.8,470.0 174.1,469.6 171.6,468.3 169.7,466.4 168.4,463.9 168.0,461.2 168.0,374.6 168.0,373.2 168.2,371.7 168.3,370.3 168.6,368.9 168.9,367.5 235.9,117.6 240.3,107.0 247.3,97.9 256.4,90.9 267.0,86.5 278.4,85.0 347.7,85.0 373.7,89.1 397.2,101.1 415.9,119.8 427.9,143.3 432.0,169.3" fill="#3a3d42" stroke="#F07A1E" stroke-width="2.5"/>
+<line x1="100.0" y1="470" x2="500.0" y2="470" stroke="#777" stroke-width="2"/>
+<polygon points="186.4,302.4 226.2,153.6 348.4,186.4 308.6,335.1" fill="#F07A1E" fill-opacity="0.55" stroke="#F07A1E" stroke-width="2" />
+<polygon points="110.6,304.8 161.8,113.6 63.8,118.1 27.9,251.9" fill="#6a6d72" stroke="#ccc" stroke-width="1"/>
+<text x="300" y="515" fill="#ddd" font-size="18" text-anchor="middle">keys 1, 2, 3: MX + hot-swap</text>
+<polygon points="852.0,461.2 851.6,463.9 850.3,466.4 848.4,468.3 845.9,469.6 843.2,470.0 596.8,470.0 594.1,469.6 591.6,468.3 589.7,466.4 588.4,463.9 588.0,461.2 588.0,374.6 588.0,373.2 588.2,371.7 588.3,370.3 588.6,368.9 588.9,367.5 655.9,117.6 660.3,107.0 667.3,97.9 676.4,90.9 687.0,86.5 698.4,85.0 767.7,85.0 793.7,89.1 817.2,101.1 835.9,119.8 847.9,143.3 852.0,169.3" fill="#3a3d42" stroke="#F07A1E" stroke-width="2.5"/>
+<line x1="520.0" y1="470" x2="920.0" y2="470" stroke="#777" stroke-width="2"/>
+<polygon points="599.3,328.9 653.4,127.1 802.1,166.9 748.0,368.8" fill="#0F8FD8" fill-opacity="0.55" stroke="#0F8FD8" stroke-width="2" />
+<polygon points="530.6,304.8 581.8,113.6 457.2,111.0 421.4,244.8" fill="#6a6d72" stroke="#ccc" stroke-width="1"/>
+<text x="720" y="515" fill="#ddd" font-size="18" text-anchor="middle">stick: thumbstick module</text>
+<text x="20" y="548" fill="#aaa" font-size="16">2 mm walls; switch needs 18.5 mm, stick module 21.5 mm, RP2040-Zero flat 23 mm, so 24 mm everywhere</text></svg>

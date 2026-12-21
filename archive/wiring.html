@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trackball buddy wiring</title>
+<meta name="claude:search" content="A wiring guide for a hand-built L-shaped macro dock with five mechanical key switches and a magnetic thumbstick, all wired to a Seeed XIAO RP2040 board. A large colour-coded diagram, laid out the way the parts sit in the dock seen from above, shows every wire from each switch and stick pin to its pad on the board, followed by the soldering order, a stick voltage check and a pin table for the firmware.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+/* VOICE: a clear bench sheet, the kind taped beside the soldering iron.
+   IDEA: the dock itself seen from above, with every wire drawn where it runs inside the arms.
+   PICTURE: the L-shaped dock in plan, board at the corner, each wire in its own colour.
+   COLOUR and TYPE: white / near-black, signal red for 3V3 only; Archivo wide for titles, Archivo for text.
+   LAYOUT: diagram first, then the soldering order and checks, then the pin table. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#ececec);--mute:light-dark(#6b6f76,#9aa0a8);--card:light-dark(#f2f2f0,#1a1b1d);--dock:light-dark(#e6e6e3,#232427);--rule:light-dark(#111,#ececec);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,5vw,50px)/1.05 Archivo,sans-serif;font-stretch:112%;margin:0 0 12px;text-wrap:balance;border-top:6px solid var(--rule);padding-top:16px}
+h2{font:800 24px/1.15 Archivo,sans-serif;font-stretch:112%;margin:0 0 14px;border-top:3px solid var(--rule);padding-top:12px}
+.lede{max-width:68ch;margin:0}
+figure{margin:24px 0 0}
+.scroll{overflow-x:auto}
+.scroll svg{min-width:700px;width:100%;height:auto;display:block}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:78ch}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,4vw,48px);align-items:start}
+ol{padding-left:1.4em;margin:0}ol li{margin:0 0 12px;max-width:68ch}ol li b{font-weight:700}
+.warn{border-left:6px solid var(--red);padding:12px 16px;background:var(--card);margin:0 0 16px}
+.warn p{margin:0 0 8px}.warn p:last-child{margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);vertical-align:top}
+th{font-weight:700;border-bottom:3px solid var(--rule)}
+td.n{white-space:nowrap}
+.sw{display:inline-block;width:26px;height:6px;border-radius:3px;vertical-align:middle;margin-right:8px}
+code{font-size:.92em;overflow-wrap:anywhere}
+.dock{fill:var(--dock)}
+.part{fill:var(--card);stroke:currentColor;stroke-width:2}
+.w{fill:none;stroke-width:4.5;stroke-linejoin:round;stroke-linecap:round}
+.t{font:600 13px Archivo,sans-serif;fill:currentColor}.s{font:400 11.5px Archivo,sans-serif;fill:var(--mute)}
+.b{font:600 12.5px Archivo,sans-serif;fill:#f2f2f2}.bm{font:400 12.5px Archivo,sans-serif;fill:#8d929a}
+.pin{fill:#b9bcc2;stroke:currentColor;stroke-width:1.5}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+/* PRINT: two A4 pages, always light. Page 1: title + full-width diagram. Page 2: soldering order, stick power, pin table. */
+@page{size:A4 portrait;margin:11mm 12mm}
+@media print{
+:root,:root[data-theme]{color-scheme:light!important}
+html,body{background:#fff!important;color:#111!important;font-size:9.8pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.band{padding:0;max-width:none;margin:0}
+.band+.band{margin-top:4mm}
+.band:nth-of-type(2){break-before:page}
+h1{font-size:24pt;border-top-width:4px;padding-top:8px;margin-bottom:6px}
+h2{font-size:14pt;padding-top:6px;margin-bottom:8px}
+.lede{max-width:none}
+figure{margin-top:4mm;break-inside:avoid}
+.scroll{overflow:visible}
+.scroll svg{min-width:0;width:100%;max-height:185mm}
+figcaption{font-size:8.5pt;max-width:none}
+.two{grid-template-columns:minmax(0,7fr) minmax(0,5fr)!important;gap:7mm}
+ol li{margin-bottom:3px;max-width:none;break-inside:avoid}
+.warn{break-inside:avoid;padding:6px 10px}
+table{font-size:9pt}th,td{padding:2.5px 6px}
+tr{break-inside:avoid}thead{display:table-header-group}
+}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<section class="band">
+<h1>Wiring the trackball buddy, as it sits on the desk</h1>
+<p class="lede">The diagram shows the dock seen from above, with the board at the corner and its USB-C facing away from you. Every key has its own pin on the XIAO RP2040, so there is no matrix and no diodes. Each arm has one ground wire looping through its keys, and both meet at the GND contact of the 1×4 connector on the inner row's right-angle header. Nothing connects to the 5V pad.</p>
+
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1000 760" role="img" aria-label="Plan view of the L-shaped dock. The XIAO sits at the corner top side (shield) up, with its USB-C facing away from you. Thumb arm, running toward you: key 4 to D4, key 2 to D3, key 1 to D2. Front arm, running right: key 3 to D10, the stick, key 5 to D9. Stick pin 1 to 3V3, pin 2 X to D0, pin 3 Y to D1, pin 4 unused, pin 5 to the front ground wire. Each arm has a ground wire; they join just past the 1×4 Dupont connector on the inner row's right-angle header, which carries GND, 3V3, D10 and D9. A small second view shows the underside of the board with its printed names, where the rows appear swapped: VCC to 7 on the left, 0 to 6 on the right.">
+  <!-- dock arms -->
+  <rect class="dock" x="40" y="40" width="300" height="660" rx="26"/>
+  <rect class="dock" x="40" y="40" width="940" height="230" rx="26"/>
+  <rect x="400" y="310" width="400" height="380" rx="70" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="7 6"/>
+  <circle cx="600" cy="480" r="80" fill="none" stroke="var(--mute)" stroke-width="2"/>
+  <text class="s" x="600" y="610" text-anchor="middle">trackball</text>
+  <text class="s" x="600" y="742" text-anchor="middle">you sit here</text>
+  <text class="s" x="190" y="726" text-anchor="middle">thumb arm</text>
+  <text class="s" x="960" y="290" text-anchor="end">front arm</text>
+
+  <!-- ground: thumb arm loop, across the board to GND -->
+  <path class="w" stroke="currentColor" d="M230 608 H300 V300 H175 M230 384 H300 M230 488 H300"/>
+  <!-- ground: front arm, from GND pad (hops over the red 3V3 wire) -->
+  <path class="w" stroke="currentColor" d="M270 141 H480 V157 A10 10 0 0 0 480 177 V215 H830 M460 215 H480 M570 80 H556 V52 H760 V215"/>
+  <g fill="currentColor"><circle cx="300" cy="384" r="6"/><circle cx="300" cy="488" r="6"/><circle cx="480" cy="215" r="6"/><circle cx="760" cy="215" r="6"/></g>
+
+  <!-- 3V3 -->
+  <path class="w" stroke="#e4002b" d="M270 167 H510 V180 H570"/>
+  <!-- keys -->
+  <path class="w" stroke="#2f6fde" d="M150 608 H65 V167 H110"/>
+  <path class="w" stroke="#2e9e4f" d="M150 488 H80 V193 H110"/>
+  <path class="w" stroke="#ef7d1a" d="M150 358 H95 V219 H110"/>
+  <path class="w" stroke="#8e44ad" d="M270 193 H366 V205 H380"/>
+  <path class="w" stroke="#a0522d" d="M270 219 H352 V245 H875 V230"/>
+
+  <!-- XIAO -->
+  <line x1="190" y1="38" x2="190" y2="14" stroke="currentColor" stroke-width="2.5"/><polygon points="183,18 190,4 197,18" fill="currentColor"/>
+  <text class="t" x="206" y="20">USB-C out the front, to the computer</text>
+  <rect x="110" y="80" width="160" height="210" rx="10" fill="#23252a" stroke="#555a62" stroke-width="2"/>
+  <g fill="#d4a72c">
+    <circle cx="110" cy="115" r="7"/><circle cx="110" cy="141" r="7"/><circle cx="110" cy="167" r="7"/><circle cx="110" cy="193" r="7"/><circle cx="110" cy="219" r="7"/><circle cx="110" cy="245" r="7"/><circle cx="110" cy="271" r="7"/>
+    <circle cx="270" cy="115" r="7"/><circle cx="270" cy="141" r="7"/><circle cx="270" cy="167" r="7"/><circle cx="270" cy="193" r="7"/><circle cx="270" cy="219" r="7"/><circle cx="270" cy="245" r="7"/><circle cx="270" cy="271" r="7"/>
+  </g>
+  <text class="b" x="125" y="119">D0/A0</text><text class="b" x="125" y="145">D1/A1</text>
+  <text class="b" x="125" y="171">D2</text><text class="b" x="125" y="197">D3</text><text class="b" x="125" y="223">D4</text><text class="bm" x="125" y="249">D5</text>
+  <text class="bm" x="125" y="275">D6</text>
+  <text class="bm" x="256" y="119" text-anchor="end">5V</text>
+  <text class="b" x="256" y="145" text-anchor="end">GND</text><text class="b" x="256" y="171" text-anchor="end">3V3</text>
+  <text class="b" x="256" y="197" text-anchor="end">D10</text><text class="b" x="256" y="223" text-anchor="end">D9</text>
+  <text class="bm" x="256" y="249" text-anchor="end">D8</text><text class="bm" x="256" y="275" text-anchor="end">D7</text>
+
+  <!-- top-side features: USB-C shell, metal shield, R and B buttons -->
+  <rect x="164" y="46" width="52" height="92" rx="7" fill="#b9bcc2" stroke="#8d929a" stroke-width="1.5"/>
+  <rect x="146" y="158" width="80" height="104" rx="4" fill="#d9dbdf" stroke="#8d929a" stroke-width="1.5"/>
+  <text x="203" y="206" text-anchor="middle" style="font:700 13px Archivo,sans-serif;fill:#16181c">TOP</text>
+  <text x="203" y="222" text-anchor="middle" style="font:500 11.5px Archivo,sans-serif;fill:#16181c">shield</text>
+  <g fill="#b9bcc2"><rect x="146" y="268" width="20" height="17" rx="3"/><rect x="206" y="268" width="20" height="17" rx="3"/></g>
+  <g text-anchor="middle" style="font:700 11.5px Archivo,sans-serif;fill:#16181c"><text x="156" y="281">R</text><text x="216" y="281">B</text></g>
+  <text class="t" x="232" y="72">XIAO RP2040, top side (shield up)</text>
+  <!-- stick axes (pass over the board) -->
+  <path class="w" stroke="#e0a100" d="M110 115 H118 V100 H520 V155 H570"/>
+  <path class="w" stroke="#1b9aaa" d="M110 141 H96 V92 H530 V130 H570"/>
+  <!-- right-angle header on the inner row, pins pointing into the body; one 1x4 Dupont housing on GND, 3V3, D10, D9 -->
+  <rect x="273" y="103" width="13" height="180" rx="2" fill="#2b2d31" stroke="#555a62" stroke-width="1.5"/>
+  <g stroke="#d4a72c" stroke-width="3"><line x1="286" y1="115" x2="300" y2="115"/><line x1="286" y1="141" x2="300" y2="141"/><line x1="286" y1="167" x2="300" y2="167"/><line x1="286" y1="193" x2="300" y2="193"/><line x1="286" y1="219" x2="300" y2="219"/><line x1="286" y1="245" x2="300" y2="245"/><line x1="286" y1="271" x2="300" y2="271"/></g>
+  <rect x="296" y="129" width="40" height="102" rx="3" fill="#17181b" stroke="#555a62" stroke-width="1.5"/>
+  <text class="b" x="316" y="184" text-anchor="middle" transform="rotate(-90 316 180)">1×4 Dupont</text>
+  <text class="s" x="362" y="288">right-angle header on the inner row</text>
+  <path class="w" stroke="#8d929a" style="stroke-width:8;stroke-linecap:butt" d="M175 290 V154 H262 V122 H287"/>
+  <path class="w" stroke="currentColor" d="M175 300 V154 H262 V122 H344 V141"/>
+  <circle cx="344" cy="141" r="6" fill="currentColor"/>
+
+  <!-- stick -->
+  <rect class="part" x="570" y="62" width="170" height="136" rx="10"/>
+  <circle cx="696" cy="130" r="27" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="696" cy="130" r="8" fill="currentColor"/>
+  <text class="t" x="584" y="84">5 GND</text><text class="s" x="584" y="109">4 empty</text><text class="t" x="584" y="134">3 Y</text>
+  <text class="t" x="584" y="159">2 X</text><text class="t" x="584" y="184">1 VCC</text>
+  <g class="pin"><circle cx="570" cy="80" r="6"/><circle cx="570" cy="105" r="6"/><circle cx="570" cy="130" r="6"/><circle cx="570" cy="155" r="6"/><circle cx="570" cy="180" r="6"/></g>
+  <text class="s" x="696" y="184" text-anchor="middle">stick</text>
+
+  <!-- keys -->
+  <rect class="part" x="380" y="180" width="80" height="50" rx="8"/><text class="t" x="420" y="210" text-anchor="middle">Key 3</text>
+  <rect class="part" x="830" y="180" width="90" height="50" rx="8"/><text class="t" x="880" y="210" text-anchor="middle">Key 5</text>
+  <rect class="part" x="150" y="342" width="80" height="56" rx="8"/><text class="t" x="196" y="375" text-anchor="middle">Key 4</text>
+  <rect class="part" x="150" y="460" width="80" height="56" rx="8"/><text class="t" x="190" y="493" text-anchor="middle">Key 2</text>
+  <rect class="part" x="150" y="580" width="80" height="56" rx="8"/><text class="t" x="190" y="613" text-anchor="middle">Key 1</text>
+  <g class="pin">
+    <circle cx="380" cy="205" r="6"/><circle cx="460" cy="215" r="6"/>
+    <circle cx="875" cy="230" r="6"/><circle cx="830" cy="215" r="6"/>
+    <circle cx="150" cy="358" r="6"/><circle cx="230" cy="384" r="6"/>
+    <circle cx="230" cy="488" r="6"/><circle cx="150" cy="488" r="6"/>
+    <circle cx="230" cy="608" r="6"/><circle cx="150" cy="608" r="6"/>
+  </g>
+  <!-- small reference: the same board turned over -->
+  <text class="t" x="907" y="352" text-anchor="middle">Same board, turned over</text>
+  <text class="s" x="907" y="369" text-anchor="middle">for finding pads only</text>
+  <rect x="886" y="382" width="42" height="30" rx="6" fill="#b9bcc2"/>
+  <rect x="842" y="398" width="130" height="172" rx="9" fill="#23252a" stroke="#555a62" stroke-width="2"/>
+  <circle cx="842" cy="424" r="5.5" fill="#d4a72c"/><circle cx="972" cy="424" r="5.5" fill="#d4a72c"/><text class="b" x="854" y="428">VCC</text><text class="b" x="960" y="428" text-anchor="end">0</text>
+  <circle cx="842" cy="445" r="5.5" fill="#d4a72c"/><circle cx="972" cy="445" r="5.5" fill="#d4a72c"/><text class="b" x="854" y="449">GND</text><text class="b" x="960" y="449" text-anchor="end">1</text>
+  <circle cx="842" cy="466" r="5.5" fill="#d4a72c"/><circle cx="972" cy="466" r="5.5" fill="#d4a72c"/><text class="b" x="854" y="470">3V3</text><text class="b" x="960" y="470" text-anchor="end">2</text>
+  <circle cx="842" cy="487" r="5.5" fill="#d4a72c"/><circle cx="972" cy="487" r="5.5" fill="#d4a72c"/><text class="b" x="854" y="491">10</text><text class="b" x="960" y="491" text-anchor="end">3</text>
+  <circle cx="842" cy="508" r="5.5" fill="#d4a72c"/><circle cx="972" cy="508" r="5.5" fill="#d4a72c"/><text class="b" x="854" y="512">9</text><text class="b" x="960" y="512" text-anchor="end">4</text>
+  <circle cx="842" cy="529" r="5.5" fill="#d4a72c"/><circle cx="972" cy="529" r="5.5" fill="#d4a72c"/><text class="b" x="854" y="533">8</text><text class="b" x="960" y="533" text-anchor="end">5</text>
+  <circle cx="842" cy="550" r="5.5" fill="#d4a72c"/><circle cx="972" cy="550" r="5.5" fill="#d4a72c"/><text class="b" x="854" y="554">7</text><text class="b" x="960" y="554" text-anchor="end">6</text>
+  <text class="s" x="907" y="590" text-anchor="middle">underside, printed names</text>
+  <text class="s" x="907" y="606" text-anchor="middle">VCC = 5V, 0 = D0</text>
+</svg>
+</div>
+<figcaption>Seen from above, roughly to layout but not to scale. The board is drawn from its top side, with the metal shield and the two buttons (R and B) facing up, as it sits in the dock. The pin names are printed only on its underside, where the two rows appear swapped; the small view on the right shows that side. The black lines are ground. The inner row of pads (5V to D7) carries a right-angle header with its pins pointing into the body, and one 1×4 Dupont housing plugs onto GND, 3V3, D10 and D9. The outer row (D0 to D6) is soldered directly: it sits too close to the outer wall for a connector. The thumb arm's ground wire joins the front ground just past the connector, so both share the GND contact. The stick's X and Y wires, and the thumb arm's ground lead, simply pass over the top of the board. The thumb keys' coloured wires run up the outer side of the arm and their ground wire up the inner side; there is plenty of headroom under the body. The hump where ground meets the red 3V3 wire means they cross without touching. On each switch it does not matter which pin takes the coloured wire and which takes ground. Wire colours here only tell the wires apart.</figcaption>
+</figure>
+</section>
+
+<section class="band">
+<div class="two">
+<div>
+<h2>Soldering order</h2>
+<ol>
+<li><b>Gather:</b> about 1.5 m of thin wire, either silicone 28 to 30 AWG or 30 AWG wire-wrap, plus flux and a multimeter.</li>
+<li><b>Stick, on the bench:</b> solder four wires about 15 cm long to pins 1, 2, 3 and 5, and leave pin 4 empty. Let them leave from the pin end, then snap the cartridge in.</li>
+<li><b>Switches:</b> clip the five switches into the body. Solder one coloured wire to either pin of each, long enough to reach the corner with 3 cm to spare.</li>
+<li><b>Thumb ground:</b> strip a 3 mm window in one wire at each thumb switch and solder it to the free pin of key 1, then key 2, then key 4. Leave its end long enough to reach the connector at the board.</li>
+<li><b>Front ground:</b> do the same with a second wire through key 3 and key 5, and solder the stick's pin 5 wire into it. Leave this end long enough to reach the connector too.</li>
+<li><b>Header first:</b> solder a 7-pin right-angle header to the inner row of pads (5V to D7), plastic on the shield side and pins pointing away from the board, into the body. Solder it from underneath, the side with the printed names, and trim the pin tails to 2.5 mm or less, because the board sits 3.0 mm above the base plate.</li>
+<li><b>Connector leads:</b> crimp the 3V3, key 3 and key 5 wires and the joined ground (front ground plus thumb ground, twisted together and soldered, then one crimp) into a 1×4 Dupont housing in the order GND, 3V3, D10, D9.</li>
+<li><b>XIAO, out of its cradle:</b> solder the outer-row wires (stick X and Y to D0 and D1, keys 1, 2 and 4 to D2, D3 and D4) to the <em>top</em> of their pads. Keep the joints small and point the wires up and inward, because the cradle's side walls sit 0.35 mm from the board edge. Then tuck the header end under the corner fingers, where the header clears them by about 0.4 mm, lower the USB end into place and plug the connector on.</li>
+<li><b>Check before you plug in:</b> beep between 3V3 and GND; it must stay silent. Then beep from each key's pad to GND while pressing that key.</li>
+</ol>
+</div>
+<div>
+<h2>Stick power</h2>
+<div class="warn">
+<p><b>Power the stick from 3V3, not 5V.</b> K-Silver publishes no voltage rating for the JS16; its datasheet labels pin 1 only as VCC.</p>
+<p>The stick's X and Y outputs swing up to its supply voltage. At 5V they could reach about 5 V and damage the XIAO's analog pins, which take at most 3.3 V. At 3V3 that cannot happen, and the stick is made for game controllers, which power their sticks from 3.3 V or less.</p>
+<p><b>Two-minute check</b> before you solder the board end: power pin 1 from 3V3 and pin 5 from GND. At rest, pins 2 and 3 should each read about 1.65 V, and moving the stick should swing them towards 0 V and towards 3.3 V.</p>
+</div>
+<p style="color:var(--mute);font-size:14px">If X and Y turn out swapped or reversed, leave the wires as they are; that is fixed in the firmware.</p>
+</div>
+</div>
+</section>
+
+<section class="band">
+<h2>Pin table for the firmware</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Wire</th><th>From</th><th>XIAO pad</th><th>RP2040 pin</th><th>CircuitPython name</th></tr></thead>
+<tbody>
+<tr><td><span class="sw" style="background:#e4002b"></span>Power</td><td>Stick pin 1 (VCC)</td><td class="n">3V3</td><td class="n">&ndash;</td><td>&ndash;</td></tr>
+<tr><td><span class="sw" style="background:#e0a100"></span>Stick X</td><td>Stick pin 2</td><td class="n">D0 / A0</td><td class="n">GP26</td><td><code>board.A0</code></td></tr>
+<tr><td><span class="sw" style="background:#1b9aaa"></span>Stick Y</td><td>Stick pin 3</td><td class="n">D1 / A1</td><td class="n">GP27</td><td><code>board.A1</code></td></tr>
+<tr><td><span class="sw" style="background:#ef7d1a"></span>Key 4</td><td>Thumb arm, by the corner</td><td class="n">D4</td><td class="n">GP6</td><td><code>board.D4</code></td></tr>
+<tr><td><span class="sw" style="background:#2e9e4f"></span>Key 2</td><td>Thumb arm, middle</td><td class="n">D3</td><td class="n">GP29</td><td><code>board.D3</code></td></tr>
+<tr><td><span class="sw" style="background:#2f6fde"></span>Key 1</td><td>Thumb arm, nearest you</td><td class="n">D2</td><td class="n">GP28</td><td><code>board.D2</code></td></tr>
+<tr><td><span class="sw" style="background:#8e44ad"></span>Key 3</td><td>Front arm, by the corner</td><td class="n">D10</td><td class="n">GP3</td><td><code>board.D10</code></td></tr>
+<tr><td><span class="sw" style="background:#a0522d"></span>Key 5</td><td>Front arm, far tip</td><td class="n">D9</td><td class="n">GP4</td><td><code>board.D9</code></td></tr>
+<tr><td><span class="sw" style="background:currentColor"></span>Ground</td><td>Both ground wires (stick pin 5 is on the front one)</td><td class="n">GND</td><td class="n">&ndash;</td><td>&ndash;</td></tr>
+</tbody>
+</table>
+</div>
+<p style="color:var(--mute);font-size:14px;max-width:75ch">GND, 3V3, D10 and D9 arrive through the 1×4 Dupont connector on the right-angle header; every other wire is soldered to its pad. Keys read low when pressed: the firmware turns on each pin's internal pull-up, so no resistors are needed. D5, D6, D7, D8 and 5V stay free for later additions.</p>
+</section>
+</body>
+</html>

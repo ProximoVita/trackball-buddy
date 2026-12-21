@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520" font-family="sans-serif"><rect width="100%" height="100%" fill="#141414"/>
+<polygon points="544.0,420.0 256.0,420.0 256.0,387.6 257.6,379.3 262.3,372.3 278.6,312.4 294.7,252.2 310.8,192.1 326.9,132.0 367.7,132.0 408.5,132.0 449.2,132.0 517.0,139.2 536.8,159.0 544.0,186.0 544.0,186.0" fill="#3a3d42" stroke="#F07A1E" stroke-width="3"/>
+<line x1="202.48000000000002" y1="372.48" x2="322.48" y2="372.48" stroke="#888" stroke-dasharray="6 5"/>
+<text x="282.48" y="342.48" fill="#F07A1E" font-size="28">75°</text>
+<text x="79.69821089791822" y="252.24" fill="#ddd" font-size="20">key 3 / stick face</text>
+<text x="79.69821089791822" y="278.24" fill="#aaa" font-size="17">28 mm tall face</text>
+<text x="340" y="118.0" fill="#aaa" font-size="17">flat top</text>
+<text x="20" y="34" fill="#ddd" font-size="20">Front pod section (key 3 + stick): fingers / trackball to the left</text>
+<text x="20" y="500" fill="#aaa" font-size="17">width 32 mm, height 35 mm incl. 3 mm base; was a 45° slope across the full width</text></svg>

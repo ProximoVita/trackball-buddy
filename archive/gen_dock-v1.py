@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Sculpted one-piece trackball macro dock (concept) around a ProtoArc EM01 NL at 20 deg tilt.
+Mirrors the three.js view-3 geometry. Writes 3MF files (one object per part, coloured) in z-up mm:
+    layerling X = three x,  layerling Y = -three z,  layerling Z = three y.
+"""
+import math, os, sys, zipfile
+
+OUT = os.path.dirname(os.path.abspath(__file__))
+S = int(sys.argv[1]) if len(sys.argv) > 1 else 72        # sections along the body
+PY = 3.0
+R = 6.0
+
+def add(a, b): return (a[0]+b[0], a[1]+b[1], a[2]+b[2])
+def sub(a, b): return (a[0]-b[0], a[1]-b[1], a[2]-b[2])
+def mul(a, k): return (a[0]*k, a[1]*k, a[2]*k)
+def dot(a, b): return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+def cross(a, b): return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+def norm(a):
+    l = math.sqrt(dot(a, a)); return (a[0]/l, a[1]/l, a[2]/l)
+
+# ---------- path (centripetal Catmull-Rom, arc-length parametrised) ----------
+CP = [(-58, 48), (-66, 6), (-63, -40), (-47, -80), (-12, -99), (26, -99)]
+def cr_segment(p0, p1, p2, p3, n=40):
+    def tj(ti, a, b): return ti + math.dist(a, b) ** 0.5
+    t0 = 0; t1 = tj(t0, p0, p1); t2 = tj(t1, p1, p2); t3 = tj(t2, p2, p3)
+    pts = []
+    for k in range(n):
+        t = t1 + (t2 - t1) * k / n
+        def lerp(a, b, ta, tb):
+            if tb - ta < 1e-9: return a
+            return ((tb - t) / (tb - ta) * a[0] + (t - ta) / (tb - ta) * b[0], (tb - t) / (tb - ta) * a[1] + (t - ta) / (tb - ta) * b[1])
+        A1 = lerp(p0, p1, t0, t1); A2 = lerp(p1, p2, t1, t2); A3 = lerp(p2, p3, t2, t3)
+        B1 = lerp(A1, A2, t0, t2); B2 = lerp(A2, A3, t1, t3)
+        pts.append(lerp(B1, B2, t1, t2))
+    return pts
+ext = [(2*CP[0][0]-CP[1][0], 2*CP[0][1]-CP[1][1])] + CP + [(2*CP[-1][0]-CP[-2][0], 2*CP[-1][1]-CP[-2][1])]
+dense = []
+for i in range(1, len(ext) - 2): dense += cr_segment(ext[i-1], ext[i], ext[i+1], ext[i+2])
+dense.append(CP[-1])
+cum = [0.0]
+for i in range(1, len(dense)): cum.append(cum[-1] + math.dist(dense[i-1], dense[i]))
+LEN = cum[-1]
+def at(t):
+    s = max(0, min(1, t)) * LEN
+    lo = 0
+    while lo < len(cum) - 2 and cum[lo+1] < s: lo += 1
+    seg = cum[lo+1] - cum[lo] or 1
+    k = (s - cum[lo]) / seg
+    a, b = dense[lo], dense[lo+1]
+    return (a[0] + (b[0]-a[0])*k, a[1] + (b[1]-a[1])*k)
+def frame(t):
+    c = at(t); e = 1e-3
+    a, b = at(max(0, t-e)), at(min(1, t+e))
+    tg = norm((b[0]-a[0], 0, b[1]-a[1]))
+    nin = (-tg[2], 0, tg[0])
+    return (c[0], 0.0, c[1]), tg, nin
+
+def ss(t): return 0 if t <= 0 else 1 if t >= 1 else t*t*(3-2*t)
+ZONES = [(0, (42, 14, 56)), (0.22, (42, 14, 56)), (0.36, (30, 10, 44)), (0.60, (30, 10, 44)), (0.74, (32, 6, 32)), (1, (32, 6, 32))]
+def dims0(t):
+    for i in range(len(ZONES)-1):
+        a, A = ZONES[i]; b, B = ZONES[i+1]
+        if t <= b:
+            k = ss((t-a)/(b-a)); return tuple(A[j] + (B[j]-A[j])*k for j in range(3))
+    return ZONES[-1][1]
+def dims(t):
+    w, hl, ho = dims0(t); e = ss(min(t, 1-t)/0.08); f = 0.28 + 0.72*e
+    return w*(0.7+0.3*e), hl*f, ho*f
+
+def profile(w, hl, ho):
+    r = min(R, ho*0.4); ri = min(2.5, hl*0.4); P = [(-w/2, 0), (w/2, 0), (w/2, hl-ri)]
+    for j in range(1, 3):
+        an = math.pi/4*j/2; P.append((w/2-ri+ri*math.cos(an), hl-ri+ri*math.sin(an)))
+    x0, y0 = w/2-ri*0.3, hl-ri*0.3
+    for j in range(1, 5):
+        k = j/4; P.append((x0+(-w/2+r-x0)*k, y0+(ho-y0)*k))
+    for j in range(1, 4):
+        an = math.pi/2*j/3; P.append((-w/2+r-r*math.sin(an), ho-r+r*math.cos(an)))
+    P.append((-w/2, ho-r)); return P
+
+# ---------- mesh helpers ----------
+class Mesh:
+    def __init__(s): s.v = []; s.t = []
+    def quad(s, a, b, c, d): s.t += [(a, b, c), (a, c, d)]
+def loft(rings, closed_ring=True):
+    """rings: list of equal-length vertex loops; caps both ends with a centre fan"""
+    m = Mesh(); K = len(rings[0])
+    for r in rings: m.v += r
+    for i in range(len(rings)-1):
+        for j in range(K):
+            j2 = (j+1) % K
+            m.quad(i*K+j, (i+1)*K+j, (i+1)*K+j2, i*K+j2)
+    for idx, flip in ((0, True), (len(rings)-1, False)):
+        ring = rings[idx]; cen = mul(tuple(map(sum, zip(*ring))), 1/K); ci = len(m.v); m.v.append(cen)
+        for j in range(K):
+            a, b = idx*K+j, idx*K+(j+1) % K
+            m.t.append((ci, b, a) if flip else (ci, a, b))
+    return m
+def box(cx, size, X=(1,0,0), Y=(0,1,0), Z=(0,0,1)):
+    sx, sy, sz = [q/2 for q in size]; m = Mesh()
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            for dz in (-1, 1):
+                m.v.append(add(cx, add(mul(X, dx*sx), add(mul(Y, dy*sy), mul(Z, dz*sz)))))
+    # vertex index = (dx>0)*4 + (dy>0)*2 + (dz>0)
+    F = [(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
+    for f in F: m.quad(*f)
+    return m
+def frustum(c, X, Y, Z, b, tp, h, y0=0):
+    """square frustum: bottom side b at local y0, top side tp at y0+h"""
+    m = Mesh()
+    for (s, y) in ((b, y0), (tp, y0+h)):
+        for (u, w) in ((-1,-1),(1,-1),(1,1),(-1,1)):
+            m.v.append(add(c, add(mul(X, u*s/2), add(mul(Y, y), mul(Z, w*s/2)))))
+    m.quad(0,3,2,1); m.quad(4,5,6,7)
+    for j in range(4):
+        j2 = (j+1) % 4; m.quad(j, j2, 4+j2, 4+j)
+    return m
+def cyl(c, X, Y, Z, r1, r2, y0, y1, n=20):
+    rings = []
+    for (r, y) in ((r1, y0), (r2, y1)):
+        rings.append([add(c, add(mul(X, r*math.cos(2*math.pi*k/n)), add(mul(Y, y), mul(Z, -r*math.sin(2*math.pi*k/n))))) for k in range(n)])
+    return loft(rings)
+def tube(pts, r, n=6):
+    rings = []
+    for i, p in enumerate(pts):
+        a, b = pts[max(0, i-1)], pts[min(len(pts)-1, i+1)]
+        T = norm(sub(b, a)); U = norm(cross(T, (0,1,0)) if abs(T[1]) < 0.9 else cross(T, (1,0,0))); W = cross(T, U)
+        rings.append([add(p, add(mul(U, r*math.cos(2*math.pi*k/n)), mul(W, r*math.sin(2*math.pi*k/n)))) for k in range(n)])
+    return loft(rings)
+
+# ---------- body ----------
+rings = []
+for i in range(S+1):
+    t = i/S; c, tg, nin = frame(t); w, hl, ho = dims(t)
+    rings.append([add(add(c, mul(nin, a)), (0, v+PY, 0)) for a, v in profile(w, hl, ho)])
+parts = {"dock body": (loft(rings), "#34373C")}
+
+def onface(t, a=0.0):
+    c, tg, nin = frame(t); w, hl, ho = dims(t)
+    slope = math.atan2(ho-hl, w-R); h = hl+(ho-hl)*((w/2-a)/(w-R))
+    N = norm(add(mul((0,1,0), math.cos(slope)), mul(nin, math.sin(slope))))
+    X = tg; Z = norm(cross(X, N))
+    return add(add(c, mul(nin, a)), (0, h+PY, 0)), X, N, Z
+
+def merge(ms):
+    out = Mesh()
+    for m in ms:
+        o = len(out.v); out.v += m.v; out.t += [(a+o, b+o, c+o) for a, b, c in m.t]
+    return out
+
+keys, switches = [], []
+for t in (0.085, 0.19, 0.775):
+    p, X, Y, Z = onface(t)
+    switches.append(frustum(p, X, Y, Z, 15.6, 15.6, 5))
+    keys.append(frustum(p, X, Y, Z, 18, 12.7, 8.5, 5))
+parts["keycaps 1 2 3"] = (merge(keys), "#3C3F44")
+p, X, Y, Z = onface(0.9)
+stick = merge([cyl(p, X, Y, Z, 10, 6, 0, 7), cyl(p, X, Y, Z, 2.8, 2.8, 6, 14, 12), cyl(p, X, Y, Z, 9, 8.5, 13.5, 17.5, 28)])
+parts["analog stick"] = (stick, "#3A3D40")
+ring_ = cyl(p, X, Y, Z, 9.6, 9.6, 17.4, 18.4, 28)
+
+# orange piping along the outer crest
+crest = []
+for i in range(2, S-1):
+    t = i/S; c, tg, nin = frame(t); w, hl, ho = dims(t); r = min(R, ho*0.4); an = math.pi/4
+    crest.append(add(add(c, mul(nin, -w/2+r-r*math.sin(an)-0.4)), (0, ho-r+r*math.cos(an)+0.4+PY, 0)))
+
+# ---------- trackball (EM01 NL, 20 deg tilt on hinge) ----------
+def rot_y(v, a): c, s = math.cos(a), math.sin(a); return (c*v[0]+s*v[2], v[1], -s*v[0]+c*v[2])
+def rot_z(v, a): c, s = math.cos(a), math.sin(a); return (c*v[0]-s*v[1], s*v[0]+c*v[1], v[2])
+HX, TILT, YAW = 20.0, -math.radians(20), -0.12
+def tbw(v):  # trackball-local -> world
+    return add((HX, 0, 0), rot_y(rot_z(add(v, (-32, 0, 0)), TILT), YAW))
+def ellipsoid_top(cx, sx, sy, sz, nu=22, nv=7):
+    rings = []
+    for iv in range(nv+1):
+        ph = (math.pi/2)*iv/nv
+        if iv == nv: ph = math.pi/2*0.999
+        rings.append([tbw(add(cx, (sx*math.cos(ph)*math.cos(2*math.pi*k/nu), sy*math.sin(ph), -sz*math.cos(ph)*math.sin(2*math.pi*k/nu)))) for k in range(nu)])
+    return loft(rings)
+def sphere(cx, r, nu=18, nv=10):
+    rings = []
+    for iv in range(1, nv):
+        ph = -math.pi/2 + math.pi*iv/nv
+        rings.append([tbw(add(cx, (r*math.cos(ph)*math.cos(2*math.pi*k/nu), r*math.sin(ph), -r*math.cos(ph)*math.sin(2*math.pi*k/nu)))) for k in range(nu)])
+    return loft(rings)
+tb_body = merge([ellipsoid_top((0,0,0), 32, 39.3, 62.5), ellipsoid_top((4,0,-18), 25, 40.5, 34, 18, 6)])
+parts["EM01 NL (reference)"] = (tb_body, "#151617")
+parts["EM01 ball 34 mm"] = (sphere((-17, 21, 16), 17), "#0F6FB8")
+# hinge wedge
+L, W = 118, 64; hgt = W*math.sin(-TILT)
+wv = []
+for z in (-L/2, L/2):
+    for (x, y) in ((0, 0), (-W*math.cos(TILT), 0), (-W*math.cos(TILT), hgt)):
+        wv.append(add((HX, 0, 0), rot_y((x, y, z), YAW)))
+wedge = Mesh(); wedge.v = wv
+wedge.t = [(0,2,1),(3,4,5)]; wedge.quad(0,1,4,3); wedge.quad(1,2,5,4); wedge.quad(2,0,3,5)
+parts["EM01 hinge base"] = (wedge, "#1B1C1E")
+
+# ---------- rocker (seesaw) ----------
+tm = 0.47; c, tg, nin = frame(tm); w, hl, ho = dims(tm)
+def surf(a): return hl+(ho-hl)*((w/2-a)/(w-R))+PY
+lx, lz = -12, -40; hy = 39.3*math.sqrt(max(0, 1-(lx/32)**2-(lz/62.5)**2))
+target = tbw((lx, hy+15, lz))
+dxz = norm((target[0]-c[0], 0, target[2]-c[2])); GX = dxz; GY = (0,1,0); GZ = cross(GX, GY)
+swA, pvA = -5.0, 12.0; swTop = surf(swA)+5; pinY = swTop+5.5
+def G(x, y, z): return add(c, add(mul(GX, x), add((0, y, 0), mul(GZ, z))))
+sw4 = box(G(swA, surf(swA)+2.5, 0), (15.6, 5, 15.6), GX, GY, GZ)
+postH = pinY-surf(pvA)+3
+post = box(G(pvA, surf(pvA)+postH/2-1, 0), (12, postH, 10), GX, GY, GZ)
+pivot = G(pvA, pinY, 0)
+reach = math.hypot(target[0]-pivot[0], target[2]-pivot[2]); tilt = math.atan2(target[1]-pinY, reach)
+LX = norm(add(mul(GX, math.cos(tilt)), mul(GY, math.sin(tilt)))); LY = norm(cross(GZ, LX))
+def Lf(x, y): return add(pivot, add(mul(LX, x), mul(LY, y)))
+lever = box(Lf((reach-30)/2+6, 0), (reach+42, 4, 11), LX, LY, GZ)
+pad = box(Lf(reach-4, -1.5), (30, 4, 22), LX, LY, GZ)
+pin = cyl(pivot, GX, GZ, GY, 1.6, 1.6, -8, 8, 12)
+parts["rocker lever"] = (merge([lever, post]), "#1D1E20")
+parts["switches (MX)"] = (merge(switches + [sw4]), "#111111")
+parts["orange accents"] = (merge([tube(crest, 1.3), pad, ring_]), "#F07A1E")
+parts["pivot pin"] = (pin, "#C9CCD0")
+
+# ---------- write 3MF (z-up) ----------
+def to_z_up(v): return (v[0], -v[2], v[1])
+def write_3mf(path, items):
+    objs, build, cols = [], [], []
+    for i, (name, (m, col)) in enumerate(items, start=1):
+        vs = "".join(f'<vertex x="{x:.1f}" y="{y:.1f}" z="{z:.1f}"/>' for x, y, z in map(to_z_up, m.v))
+        ts = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in m.t)
+        cols.append(f'<m:colorgroup id="{1000+i}"><m:color color="{col}FF"/></m:colorgroup>')
+        objs.append(f'<object id="{i}" name="{name}" type="model" pid="{1000+i}" pindex="0"><mesh><vertices>{vs}</vertices><triangles>{ts}</triangles></mesh></object>')
+        build.append(f'<item objectid="{i}"/>')
+    model = ('<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
+             'xmlns:m="http://schemas.microsoft.com/3dmanufacturing/material/2015/02">'
+             f'<resources>{"".join(cols)}{"".join(objs)}</resources><build>{"".join(build)}</build></model>')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        z.writestr("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+        z.writestr("_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+        z.writestr("3D/3dmodel.model", model)
+
+if __name__ == "__main__":
+    items = list(parts.items())
+    write_3mf(os.path.join(OUT, "dock-concept-all.3mf"), items)
+    for name, (m, col) in items:
+        xs = [to_z_up(v) for v in m.v]
+        bb = [max(q[i] for q in xs)-min(q[i] for q in xs) for i in range(3)]
+        print(f"{name:24s} verts={len(m.v):5d} tris={len(m.t):5d} size={bb[0]:.0f}x{bb[1]:.0f}x{bb[2]:.0f}")
+    print("path length", round(LEN, 1), "file", os.path.getsize(os.path.join(OUT, "dock-concept-all.3mf")))

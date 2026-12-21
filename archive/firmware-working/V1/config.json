@@ -1,0 +1,4 @@
+{"version": 1, "active": "Default", "profiles": [{"name": "Default", "map": {
+ "key1": {"type": "none"}, "key2": {"type": "none"}, "key3": {"type": "none"}, "key4": {"type": "none"}, "key5": {"type": "none"},
+ "up": {"type": "keys", "keys": ["UP_ARROW"]}, "down": {"type": "keys", "keys": ["DOWN_ARROW"]},
+ "left": {"type": "keys", "keys": ["LEFT_ARROW"]}, "right": {"type": "keys", "keys": ["RIGHT_ARROW"]}}}]}
