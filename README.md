@@ -68,7 +68,15 @@ Linux, Python 3 with GTK 4 (PyGObject) and pycairo. Install with `app/install.sh
 The firmware talks to the app over a second USB serial port (`boot.py` turns it on):
 `PING`, `RELOAD`, `TEST ON/OFF`, `SCAN STICK`, `SCAN KEYS`, `SCAN END`, `WIRING`.
 
+## Licence
+
+Everything made for this project (3D models, generators, firmware, app, docs and pictures) is dedicated to the
+public domain under [CC0 1.0](LICENSE): copy, change, sell or build on it however you like, no credit needed.
+
 ## Third-party files
+
+These keep their own licences:
+
 
 - CircuitPython (`app/bundle/*.uf2`): © Adafruit Industries and contributors, MIT licence.
 - Adafruit HID library (`app/bundle/lib/adafruit_hid`): © Adafruit Industries, MIT licence.
