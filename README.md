@@ -9,6 +9,18 @@ driven by a **Seeed XIAO RP2040** running CircuitPython, with a desktop app to s
 
 ![Trackball Buddy settings app](pictures/app/main-window.png)
 
+### The printed build
+
+<p>
+<img src="pictures/build/trackball-buddy-build-1.jpg" width="32%" alt="Trackball Buddy from above, with a trackball">
+<img src="pictures/build/trackball-buddy-build-2.jpg" width="32%" alt="Trackball Buddy from the side">
+<img src="pictures/build/trackball-buddy-build-3.jpg" width="32%" alt="Trackball Buddy, USB-C side">
+</p>
+<p>
+<img src="pictures/build/trackball-buddy-build-4.jpg" width="32%" alt="Trackball Buddy from above">
+<img src="pictures/build/trackball-buddy-build-5.jpg" width="32%" alt="Trackball Buddy keys and thumbstick close up">
+</p>
+
 ## What is in here
 
 | Folder | Contents |
