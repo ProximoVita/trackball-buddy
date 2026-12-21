@@ -1,5 +1,7 @@
 # Trackball Buddy
 
+<img src="app/icon.png" width="128" alt="Trackball Buddy icon">
+
 A 3D-printed macro dock that sits beside a thumb trackball: **5 mechanical keys and an analog thumbstick**,
 driven by a **Seeed XIAO RP2040** running CircuitPython, with a desktop app to set what every key does.
 
