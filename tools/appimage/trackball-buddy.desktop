@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Trackball Buddy
+Comment=Settings for the Trackball Buddy macro dock
+Exec=trackball-buddy
+Icon=trackball-buddy-tb
+Categories=Settings;HardwareSettings;
+Terminal=false
+StartupWMClass=local.trackballbuddy.settings

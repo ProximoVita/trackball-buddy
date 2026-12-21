@@ -60,6 +60,12 @@ Linux, Python 3 with GTK 4 (PyGObject) and pycairo. Install with `app/install.sh
 |---|---|---|
 | ![](pictures/app/set-up-new-board.png) | ![](pictures/app/wiring-check.png) | ![](pictures/app/key-test.png) |
 
+## Install
+
+Download **TrackballBuddy-x86_64.AppImage** from the [latest release](https://github.com/ProximoVita/trackball-buddy/releases/latest),
+make it executable and run it. On first start it installs the app to `~/.local/share/trackball-buddy` with a menu entry,
+so later updates from GitHub work. It needs Python 3 with GTK 4 (PyGObject) and pycairo. `app/install.sh` does the same from a clone.
+
 ## Updates
 
 The app checks this project's latest **GitHub release** (at start and every 6 hours) and shows in its Device
