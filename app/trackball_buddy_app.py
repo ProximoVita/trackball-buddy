@@ -1434,7 +1434,7 @@ class SetupBoard(Panel):
 class App(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="local.trackballbuddy.settings")
-        Gtk.Window.set_default_icon_name("trackball-buddy")
+        Gtk.Window.set_default_icon_name("trackball-buddy-tb")
 
     def do_activate(self):
         (self.get_active_window() or Win(self)).present()
